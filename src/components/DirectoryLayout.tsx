@@ -39,12 +39,12 @@ export default function DirectoryLayout({ initialItems }: DirectoryLayoutProps) 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [defaultTier, setDefaultTier] = useState<Tier>('standard');
   const [itemsList, setItemsList] = useState<Item[]>(initialItems);
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(32);
 
   const isPaypalEnabled = process.env.NEXT_PUBLIC_PAYPAL_ENABLED === 'true';
 
   useEffect(() => {
-    setVisibleCount(12);
+    setVisibleCount(32);
   }, [activeCategory]);
 
   useEffect(() => {
@@ -203,7 +203,7 @@ export default function DirectoryLayout({ initialItems }: DirectoryLayoutProps) 
             {standardTools.length > visibleCount && (
               <div className="flex justify-center pt-md">
                 <button
-                  onClick={() => setVisibleCount(prev => prev + 12)}
+                  onClick={() => setVisibleCount(prev => prev + 16)}
                   className="group flex items-center justify-center gap-xs bg-surface-container-lowest hover:bg-primary hover:text-on-primary text-primary px-lg py-md rounded-xl font-label-md text-label-md transition-all duration-300 active:scale-95 shadow-sm hover:shadow-lg border border-primary hover:border-transparent relative overflow-hidden"
                 >
                   <span>Load More Tools</span>
