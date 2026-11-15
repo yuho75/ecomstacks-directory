@@ -45,18 +45,42 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
+  // Dynamic Early Bird status (< 100 tools = Free Standard, >= 100 tools = $9.99 Standard)
+  const [earlyBird, setEarlyBird] = useState<{
+    isEarlyBirdActive: boolean;
+    totalApproved: number;
+    remaining: number;
+    limit: number;
+  }>({
+    isEarlyBirdActive: true,
+    totalApproved: 54,
+    remaining: 46,
+    limit: 100,
+  });
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const currentItemIdRef = useRef<string | null>(null);
 
   const paypalClientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || 'AfXBdycqOn5vDKspK0zxlW1zp9QMbOIKscSf6amwWBi49bQ2Dk1Hvez42dWRyX-Kql5SoN9ITBD1Eie5';
   const isPaypalEnabled = process.env.NEXT_PUBLIC_PAYPAL_ENABLED !== 'false';
 
-  // Sync defaultTier when modal opens
+  // Sync defaultTier when modal opens and fetch live early bird status
   useEffect(() => {
     if (isOpen && defaultTier) {
       setTier(defaultTier);
     } else if (isOpen) {
       setTier('standard');
+    }
+
+    if (isOpen) {
+      fetch('/api/early-bird')
+        .then((res) => res.json())
+        .then((data) => {
+          if (typeof data?.isEarlyBirdActive === 'boolean') {
+            setEarlyBird(data);
+          }
+        })
+        .catch((err) => console.error('Failed to fetch early bird status:', err));
     }
   }, [isOpen, defaultTier]);
 
@@ -180,9 +204,10 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
     setTier('standard');
   };
 
-  // Standard is Free in Early Bird mode; Featured & Premium are paid tiers
-  const isPaidTier = tier === 'featured' || tier === 'premium';
-  const isStandardFree = tier === 'standard';
+  // Standard is Free in Early Bird mode (<100 approved tools); after 100 tools, Standard is $9.99 paid.
+  // Featured & Premium are always paid tiers.
+  const isStandardFree = tier === 'standard' && earlyBird.isEarlyBirdActive;
+  const isPaidTier = tier === 'featured' || tier === 'premium' || (tier === 'standard' && !earlyBird.isEarlyBirdActive);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-md">
@@ -367,9 +392,9 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                 <p className="font-headline-md text-headline-md text-on-surface">Select Plan</p>
 
                 <div className="flex flex-col gap-sm">
-                  {/* ── Standard (Free Early Bird) ── */}
+                  {/* ── Standard ── */}
                   <div
-                    id="plan-standard-free"
+                    id="plan-standard"
                     onClick={() => setTier('standard')}
                     className={`relative flex items-center justify-between p-md border rounded-xl cursor-pointer transition-all ${
                       tier === 'standard'
@@ -388,19 +413,34 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                       <div>
                         <div className="flex items-center gap-xs">
                           <p className="font-label-md text-on-surface text-[15px]">{TIER_LABELS.standard}</p>
-                          <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
-                            Early Bird
-                          </span>
+                          {earlyBird.isEarlyBirdActive ? (
+                            <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                              Early Bird ({earlyBird.remaining} left)
+                            </span>
+                          ) : (
+                            <span className="text-[10px] bg-neutral-100 text-neutral-700 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                              Do-Follow Link
+                            </span>
+                          )}
                         </div>
                         <p className="font-body-sm text-on-surface-variant">{TIER_DESCRIPTIONS.standard}</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="flex items-center gap-xs justify-end">
-                        <span className="font-label-lg text-primary text-[16px]">Free</span>
-                        <span className="text-[11px] text-on-surface-variant line-through">${TIER_PRICES.standard}</span>
-                      </div>
-                      <p className="text-[10px] text-on-surface-variant font-medium">one-time</p>
+                      {earlyBird.isEarlyBirdActive ? (
+                        <>
+                          <div className="flex items-center gap-xs justify-end">
+                            <span className="font-label-lg text-primary text-[16px]">Free</span>
+                            <span className="text-[11px] text-on-surface-variant line-through">${TIER_PRICES.standard}</span>
+                          </div>
+                          <p className="text-[10px] text-on-surface-variant font-medium">one-time</p>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-label-lg text-primary text-[16px]">${TIER_PRICES.standard}</span>
+                          <p className="text-[10px] text-on-surface-variant font-medium">one-time</p>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -576,9 +616,9 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                         />
                       </PayPalScriptProvider>
                     ) : (
-                      /* ── PREMIUM ONE-TIME CHECKOUT BUTTON (PayPal + Credit Card) ── */
+                      /* ── ONE-TIME CHECKOUT BUTTON (PayPal + Credit Card) ── */
                       <PayPalScriptProvider
-                        key="paypal-provider-premium"
+                        key={`paypal-provider-${tier}`}
                         options={{
                           clientId: paypalClientId || 'AfXBdycqOn5vDKspK0zxlW1zp9QMbOIKscSf6amwWBi49bQ2Dk1Hvez42dWRyX-Kql5SoN9ITBD1Eie5',
                           currency: 'USD',
@@ -657,7 +697,7 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                       </PayPalScriptProvider>
                     )}
                   </div>
-                ) : isStandardFree || tier === 'standard' ? (
+                ) : isStandardFree ? (
                   /* ── FREE MODE: Bypass Submit Button ── */
                   <button
                     type="button"
@@ -677,85 +717,12 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                       </svg>
                     ) : (
                       <>
-                        Submit Your Tool for Free
+                        Submit Your Tool for Free ({earlyBird.remaining} Spots Left)
                         <span className="material-symbols-outlined text-[18px]">rocket_launch</span>
                       </>
                     )}
                   </button>
-                ) : (
-                  /* ── PAID MODE: Standard PayPal Buttons ── */
-                  <div className="relative z-10 space-y-sm">
-                    <p className="text-center font-label-sm text-on-surface-variant text-[13px]">
-                      You will be charged{' '}
-                      <strong className="text-primary">${TIER_PRICES[tier]}</strong> one-time via PayPal.
-                    </p>
-                    <PayPalScriptProvider options={{ clientId: paypalClientId || 'sb', currency: 'USD', locale: 'en_US' }}>
-                      <PayPalButtons
-                        style={{ layout: 'horizontal', color: 'blue', shape: 'rect', label: 'pay' }}
-                        disabled={submitting}
-                        createOrder={async () => {
-                          setSubmitting(true);
-                          setError(null);
-                          try {
-                            const res = await fetch('/api/paypal/create-order', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({
-                                title,
-                                url,
-                                description,
-                                category,
-                                email,
-                                image_url: imageUrl,
-                                tier,
-                              }),
-                            });
-                            const data = await res.json();
-                            if (!res.ok) throw new Error(data.error || 'Failed to create PayPal order.');
-                            if (data.supabaseItemId) {
-                              currentItemIdRef.current = data.supabaseItemId;
-                            }
-                            return data.id;
-                          } catch (err: any) {
-                            setError(err.message || 'PayPal order initialization failed.');
-                            setSubmitting(false);
-                            throw err;
-                          }
-                        }}
-                        onApprove={async (_data, actions) => {
-                          try {
-                            if (actions.order) {
-                              const capture = await actions.order.capture();
-                              const itemId = currentItemIdRef.current;
-                              if (itemId) {
-                                await fetch('/api/paypal/capture-success', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    orderId: capture.id,
-                                    itemId,
-                                  }),
-                                });
-                              }
-                              setSubmitSuccess(true);
-                              onSuccess();
-                            }
-                          } catch (err: any) {
-                            console.error('PayPal capture exception:', err);
-                            setError('Payment captured but sync failed. Contact support.');
-                          } finally {
-                            setSubmitting(false);
-                          }
-                        }}
-                        onError={(err) => {
-                          console.error('PayPal checkout error:', err);
-                          setError('PayPal checkout encountered an error. Please try again.');
-                          setSubmitting(false);
-                        }}
-                      />
-                    </PayPalScriptProvider>
-                  </div>
-                )}
+                ) : null}
               </div>
             </form>
           )}

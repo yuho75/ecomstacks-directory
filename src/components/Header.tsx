@@ -1,21 +1,38 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import AnnouncementBar from './AnnouncementBar';
 
 interface HeaderProps {
   onSubmitClick?: () => void;
+  isEarlyBird?: boolean;
 }
 
-export default function Header({ onSubmitClick }: HeaderProps) {
+export default function Header({ onSubmitClick, isEarlyBird }: HeaderProps) {
   const isPaypalEnabled = process.env.NEXT_PUBLIC_PAYPAL_ENABLED === 'true';
   const router = useRouter();
   const pathname = usePathname();
   const [logoClicks, setLogoClicks] = useState(0);
   const [lastClickTime, setLastClickTime] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isEarlyBirdActive, setIsEarlyBirdActive] = useState<boolean>(isEarlyBird ?? true);
+
+  useEffect(() => {
+    if (isEarlyBird !== undefined) {
+      setIsEarlyBirdActive(isEarlyBird);
+      return;
+    }
+    fetch('/api/early-bird')
+      .then((res) => res.json())
+      .then((data) => {
+        if (typeof data?.isEarlyBirdActive === 'boolean') {
+          setIsEarlyBirdActive(data.isEarlyBirdActive);
+        }
+      })
+      .catch(() => {});
+  }, [isEarlyBird]);
 
   const handleLogoClick = (e: React.MouseEvent) => {
     const now = Date.now();
@@ -132,7 +149,7 @@ export default function Header({ onSubmitClick }: HeaderProps) {
               onClick={handleSubmitClick}
               className="hidden sm:inline-block bg-primary-container text-on-primary hover:bg-primary px-md py-sm rounded-lg font-label-md text-label-md transition-all active:scale-95 duration-100 shadow-sm"
             >
-              {isPaypalEnabled ? 'Submit Your Tool' : 'Submit Your Tool (Free)'}
+              {isEarlyBirdActive ? 'Submit Your Tool (Free)' : 'Submit Your Tool'}
             </button>
 
             {/* Hamburger Menu Button */}
@@ -194,7 +211,7 @@ export default function Header({ onSubmitClick }: HeaderProps) {
                 onClick={handleSubmitClick}
                 className="mt-2 w-full bg-primary-container text-on-primary hover:bg-primary py-md rounded-lg font-label-md text-label-md transition-all active:scale-95 duration-100 shadow-sm text-center"
               >
-                {isPaypalEnabled ? 'Submit Your Tool' : 'Submit Your Tool (Free)'}
+                {isEarlyBirdActive ? 'Submit Your Tool (Free)' : 'Submit Your Tool'}
               </button>
             </nav>
           </div>

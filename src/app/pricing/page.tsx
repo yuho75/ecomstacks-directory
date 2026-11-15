@@ -2,13 +2,18 @@ import React from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { getEarlyBirdStatus } from '@/lib/earlyBird';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export const metadata = {
   title: 'Pricing - EcomStacks',
   description: 'Simple, transparent pricing to list your e-commerce tool on EcomStacks directory.',
 };
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const earlyBird = await getEarlyBirdStatus();
   const isPaypalEnabled = process.env.NEXT_PUBLIC_PAYPAL_ENABLED === 'true';
 
   return (
@@ -28,10 +33,23 @@ export default function PricingPage() {
           <p className="text-lg text-on-surface-variant leading-relaxed">
             Submit your indie project to our niche directory. Get a permanent Do-Follow backlink, rank higher on Google, and get discovered by e-commerce founders instantly. Cheaper than a single Facebook Ad click.
           </p>
-          {!isPaypalEnabled && (
-            <div className="mt-4 inline-flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 text-sm font-semibold px-4 py-2 rounded-full">
-              <span className="material-symbols-outlined text-[16px]">celebration</span>
-              Early Bird Special — Standard listing is FREE right now!
+
+          {earlyBird.isEarlyBirdActive ? (
+            <div className="mt-6 inline-flex flex-col sm:flex-row items-center gap-2 bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-teal-500/10 border border-green-500/30 text-green-700 px-5 py-3 rounded-2xl shadow-sm text-center">
+              <div className="flex items-center gap-1.5 font-bold text-sm sm:text-base">
+                <span className="text-xl">🔥</span>
+                <span>Early Bird Special: First 100 Tools FREE!</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold bg-white/80 px-3 py-1 rounded-full border border-green-200">
+                <span className="text-emerald-700">{earlyBird.totalApproved}/100 Claimed</span>
+                <span className="text-neutral-300">•</span>
+                <span className="text-red-600 font-extrabold animate-pulse">Only {earlyBird.remaining} spots left!</span>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 inline-flex items-center gap-2 bg-neutral-100 border border-neutral-300 text-neutral-800 text-sm font-semibold px-4 py-2 rounded-full">
+              <span className="material-symbols-outlined text-[16px]">verified</span>
+              100+ Curated Tools Listed — Standard Listing: $9.99 (One-time)
             </div>
           )}
         </div>
@@ -41,9 +59,13 @@ export default function PricingPage() {
 
           {/* ── Standard ── */}
           <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-8 flex flex-col hover:border-outline transition-colors relative">
-            {!isPaypalEnabled && (
-              <div className="absolute -top-3 left-8 bg-secondary-container text-on-secondary-container text-xs font-bold px-3 py-1 rounded-full">
-                Phase 1 Special
+            {earlyBird.isEarlyBirdActive ? (
+              <div className="absolute -top-3 left-8 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+                Early Bird ({earlyBird.remaining} Left)
+              </div>
+            ) : (
+              <div className="absolute -top-3 left-8 bg-neutral-800 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+                Standard
               </div>
             )}
             <h3 className="text-xl font-bold text-on-surface mb-2">Standard</h3>
@@ -51,18 +73,18 @@ export default function PricingPage() {
               Permanent directory listing for early-stage tools.
             </p>
 
-            {isPaypalEnabled ? (
-              /* PAID MODE */
-              <div className="mb-6">
-                <span className="text-4xl font-extrabold text-on-surface">$9.99</span>
-                <span className="text-on-surface-variant ml-2 text-sm">one-time</span>
-              </div>
-            ) : (
-              /* FREE MODE */
+            {earlyBird.isEarlyBirdActive ? (
+              /* FREE EARLY BIRD MODE */
               <div className="mb-6 flex items-baseline gap-2">
                 <span className="text-4xl font-extrabold text-on-surface">Free</span>
                 <span className="text-on-surface-variant line-through text-base">$9.99</span>
                 <span className="text-on-surface-variant text-sm font-medium ml-1">one-time</span>
+              </div>
+            ) : (
+              /* PAID POST-100 MODE */
+              <div className="mb-6">
+                <span className="text-4xl font-extrabold text-on-surface">$9.99</span>
+                <span className="text-on-surface-variant ml-2 text-sm">one-time</span>
               </div>
             )}
 
@@ -85,7 +107,9 @@ export default function PricingPage() {
               href="/?submit=true&tier=standard"
               className="w-full py-3 rounded-xl bg-primary text-white font-bold text-center transition-colors hover:brightness-110 active:scale-95"
             >
-              {isPaypalEnabled ? 'Get Listed — $9.99 (One-time)' : 'Submit for Free'}
+              {earlyBird.isEarlyBirdActive
+                ? `Submit for Free (${earlyBird.remaining} Left)`
+                : 'Get Listed — $9.99 (One-time)'}
             </Link>
           </div>
 
@@ -176,9 +200,15 @@ export default function PricingPage() {
 
         {/* FAQ / Trust Signals */}
         <div className="mt-16 max-w-2xl text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <p className="text-on-surface-variant text-sm">
-            ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for a limited time while we launch and grow the directory. Featured &amp; Premium plans are available for immediate top placement and multi-channel reach.
-          </p>
+          {earlyBird.isEarlyBirdActive ? (
+            <p className="text-on-surface-variant text-sm">
+              ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for the first 100 tools (currently <strong>{earlyBird.totalApproved}/100 claimed</strong>, only <strong>{earlyBird.remaining} spots left</strong>). Once 100 approved tools are reached, Standard automatically transitions to $9.99 one-time. Featured &amp; Premium plans are available for immediate top placement and multi-channel reach.
+            </p>
+          ) : (
+            <p className="text-on-surface-variant text-sm">
+              ⚡ <strong>Standard Phase:</strong> Standard listings are $9.99 one-time. Featured &amp; Premium plans are available for immediate top placement and multi-channel reach.
+            </p>
+          )}
         </div>
       </main>
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { getEarlyBirdStatus } from '@/lib/earlyBird';
 
 export async function POST(request: Request) {
   try {
@@ -15,8 +16,9 @@ export async function POST(request: Request) {
     const isBypass = !isPaypalEnabled;
     const isPlaceholder = !process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes('placeholder');
 
-    // Standard tier is ALWAYS Free during Early Bird phase. Featured & Premium are Paid tiers.
-    const isFreeSubmission = tier === 'standard';
+    // Dynamic Early Bird check: Standard is Free only while approved items < 100
+    const earlyBird = await getEarlyBirdStatus();
+    const isFreeSubmission = tier === 'standard' && earlyBird.isEarlyBirdActive;
     const initialStatus = isFreeSubmission ? 'pending' : 'pending_payment';
 
     let item: any;
@@ -121,9 +123,11 @@ export async function POST(request: Request) {
       });
     }
 
-    // 4. For Premium tier, create PayPal one-time checkout order ($199)
-    const price = '199.00';
-    const tierDescription = `EcomStacks Platform Premium Launch package: ${title}`;
+    // 4. For Standard (post-100 items paid) or Premium tier, create PayPal one-time checkout order
+    const price = tier === 'standard' ? '9.99' : '199.00';
+    const tierDescription = tier === 'standard'
+      ? `EcomStacks Directory Standard Permanent Listing: ${title}`
+      : `EcomStacks Platform Premium Launch package: ${title}`;
 
     const orderRes = await fetch(`${apiUrl}/v2/checkout/orders`, {
       method: 'POST',

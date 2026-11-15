@@ -81,6 +81,10 @@ export default function DirectoryLayout({ initialItems }: DirectoryLayoutProps) 
   const standardTools = filteredTools.filter(t => !t.tier || t.tier === 'standard');
   const displayedStandardTools = standardTools.slice(0, visibleCount);
 
+  const totalApproved = itemsList.length;
+  const isEarlyBirdActive = totalApproved < 100;
+  const remainingSpots = Math.max(0, 100 - totalApproved);
+
   const handleRefreshData = async () => {
     try {
       const res = await fetch('/api/items');
@@ -101,7 +105,7 @@ export default function DirectoryLayout({ initialItems }: DirectoryLayoutProps) 
   return (
     <>
       {/* TopNavBar */}
-      <Header onSubmitClick={() => handleOpenModal('standard')} />
+      <Header onSubmitClick={() => handleOpenModal('standard')} isEarlyBird={isEarlyBirdActive} />
 
       {/* Main Container */}
       <main className="max-w-container-max w-full mx-auto px-gutter pb-xl flex-grow">
@@ -132,13 +136,23 @@ export default function DirectoryLayout({ initialItems }: DirectoryLayoutProps) 
           <p className="font-body-lg text-body-lg text-on-surface-variant max-w-3xl mb-md">
             Double your revenue with a curated directory of high-converting micro-tools built specifically for 1-person brands, Shopify builders, and e-commerce growth.
           </p>
-          <div className="flex justify-center">
+          <div className="flex flex-col sm:flex-row items-center gap-3 justify-center">
             <button
               onClick={() => handleOpenModal('standard')}
-              className="bg-primary-container text-on-primary hover:bg-primary px-xl py-md rounded-lg font-label-md text-label-md shadow-lg transition-all active:scale-95 duration-100"
+              className="bg-primary text-white hover:brightness-110 px-xl py-md rounded-lg font-label-md text-label-md shadow-lg transition-all active:scale-95 duration-100 flex items-center gap-2"
             >
-              {isPaypalEnabled ? 'Submit Your Tool' : 'Submit Your Tool (Free)'}
+              <span>{isEarlyBirdActive ? 'Submit Your Tool (Free Early Bird)' : 'Submit Your Tool'}</span>
+              <span className="material-symbols-outlined text-[18px]">rocket_launch</span>
             </button>
+            {isEarlyBirdActive && (
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 text-xs font-bold hover:bg-emerald-500/20 transition-all shadow-sm"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>🔥 Early Bird: {totalApproved}/100 Claimed ({remainingSpots} Left)</span>
+              </Link>
+            )}
           </div>
         </section>
 
