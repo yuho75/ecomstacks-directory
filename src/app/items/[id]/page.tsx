@@ -247,7 +247,9 @@ export default async function Page({ params }: PageProps) {
                   }
 
                   if (!overviewText) {
-                    overviewText = `${item.title} represents a next-generation utility tailored specifically for e-commerce operators and solo brands. By automating complex visual adjustments, description generations, or conversion rate optimization, this tool removes technical barriers and allows founders to focus entirely on high-level growth and scaling strategies.`;
+                    overviewText = item.description 
+                      ? `${item.title} is designed to streamline modern creative and digital operations. ${item.description}. Built with simplicity and performance in mind, it allows creators, solo founders, and agile teams to execute professional workflows without unnecessary technical complexity.`
+                      : `${item.title} provides specialized functionality to accelerate online workflows, helping modern creators and digital operators save time and scale their projects effectively.`;
                   }
 
                   return (
