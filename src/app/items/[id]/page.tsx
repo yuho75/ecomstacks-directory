@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase';
 import { SEED_ITEMS } from '@/lib/seeds';
 import { getOptimizedCloudinaryUrl, formatDate, getHybridDetails } from '@/lib/utils';
+import { categoryToSlug } from '@/lib/categories';
 import type { Metadata } from 'next';
 import EditToolButton from '@/components/EditToolButton';
 import ItemViewTracker from '@/components/ItemViewTracker';
@@ -208,6 +209,7 @@ export default async function Page({ params }: PageProps) {
 
   // Build JSON-LD structured data for Google Rich Snippets (SoftwareApplication + AggregateRating + BreadcrumbList)
   const pageUrl = `https://ecomstacksdirectory.com/items/${item.id}`;
+  const catSlug = categoryToSlug(item.category);
   const reviewCount = reviews.length;
   const avgRating =
     reviewCount > 0
@@ -274,7 +276,7 @@ export default async function Page({ params }: PageProps) {
         '@type': 'ListItem',
         position: 2,
         name: item.category || 'Tools',
-        item: 'https://ecomstacksdirectory.com',
+        item: `https://ecomstacksdirectory.com/category/${catSlug}`,
       },
       {
         '@type': 'ListItem',
@@ -338,9 +340,12 @@ export default async function Page({ params }: PageProps) {
               {item.description}
             </p>
             <div className="flex flex-wrap gap-sm mb-lg">
-              <span className="bg-surface-container-high text-on-surface-variant px-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider border border-outline-variant">
+              <Link
+                href={`/category/${catSlug}`}
+                className="bg-surface-container-high hover:bg-primary hover:text-white text-on-surface-variant px-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider border border-outline-variant transition-colors"
+              >
                 {item.category}
-              </span>
+              </Link>
               {dynamicTags.map((tag, idx) => (
                 <span
                   key={idx}
@@ -430,21 +435,28 @@ export default async function Page({ params }: PageProps) {
                         </div>
                       )}
 
-                      {seoData.alternatives && seoData.alternatives.length > 0 && (
-                        <div className="mt-md">
-                          <h3 className="font-headline-md text-[18px] text-on-surface font-bold mb-xs flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[20px]">compare_arrows</span>
-                            Top Alternatives
-                          </h3>
-                          <div className="flex flex-wrap gap-2">
+                      <div className="mt-md">
+                        <h3 className="font-headline-md text-[18px] text-on-surface font-bold mb-xs flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[20px]">compare_arrows</span>
+                          Top Alternatives
+                        </h3>
+                        {seoData.alternatives && seoData.alternatives.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mb-3">
                             {seoData.alternatives.map((alt: string, i: number) => (
                               <span key={i} className="bg-surface-container-high text-on-surface-variant px-3 py-1 rounded-full text-xs font-semibold border border-outline-variant/30">
                                 {alt}
                               </span>
                             ))}
                           </div>
-                        </div>
-                      )}
+                        )}
+                        <Link
+                          href={`/items/${item.id}/alternatives`}
+                          className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
+                        >
+                          <span>Compare Top {item.title} Alternatives (2026 Guide)</span>
+                          <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                        </Link>
+                      </div>
 
                       {/* DEEP DIVE LONG-FORM CONTENT */}
                       {seoData.deep_dive && (Array.isArray(seoData.deep_dive) ? seoData.deep_dive.length > 0 : typeof seoData.deep_dive === 'string') && (

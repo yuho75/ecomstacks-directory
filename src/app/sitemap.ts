@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { supabaseAdmin, supabase } from '@/lib/supabase';
+import { CATEGORY_LIST } from '@/lib/categories';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -41,7 +42,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // 2. Dynamic Tool Pages (All Approved Items)
+  // 2. Category SEO Landing Pages
+  const categoryRoutes: MetadataRoute.Sitemap = CATEGORY_LIST.map((cat) => ({
+    url: `${baseUrl}/category/${cat.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'daily',
+    priority: 0.9,
+  }));
+
+  // 3. Dynamic Tool Detail Pages + Alternatives Comparison Pages
   let dynamicRoutes: MetadataRoute.Sitemap = [];
   try {
     const isBypass = process.env.NEXT_PUBLIC_MOCK_BYPASS === 'true';
@@ -58,12 +67,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .order('created_at', { ascending: false });
 
       if (!error && data) {
-        dynamicRoutes = data.map((item) => ({
-          url: `${baseUrl}/items/${item.id}`,
-          lastModified: item.created_at ? new Date(item.created_at) : new Date(),
-          changeFrequency: 'weekly',
-          priority: 0.8,
-        }));
+        for (const item of data) {
+          const lastMod = item.created_at ? new Date(item.created_at) : new Date();
+          dynamicRoutes.push({
+            url: `${baseUrl}/items/${item.id}`,
+            lastModified: lastMod,
+            changeFrequency: 'weekly',
+            priority: 0.8,
+          });
+          dynamicRoutes.push({
+            url: `${baseUrl}/items/${item.id}/alternatives`,
+            lastModified: lastMod,
+            changeFrequency: 'weekly',
+            priority: 0.7,
+          });
+        }
       } else if (error) {
         console.error('Supabase sitemap query error:', error);
       }
@@ -72,5 +90,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Failed to fetch items for sitemap:', err);
   }
 
-  return [...staticRoutes, ...dynamicRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...dynamicRoutes];
 }

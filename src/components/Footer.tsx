@@ -80,7 +80,14 @@ export default function Footer() {
             </button>
           </form>
           
-          <nav className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-2 mt-8">
+          <div className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-2 mt-6">
+            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/visual-design">Visual &amp; Design</Link>
+            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/copywriting-marketing">Copywriting &amp; Marketing</Link>
+            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/store-optimization">Store Optimization</Link>
+            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/automation">Automation</Link>
+          </div>
+
+          <nav className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-2 mt-3">
             <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/pricing">Pricing</Link>
             <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/terms">Terms</Link>
             <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/privacy">Privacy</Link>
