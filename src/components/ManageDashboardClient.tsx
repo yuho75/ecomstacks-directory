@@ -3,6 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import ToolCard from '@/components/ToolCard';
+import EmbedBadgeWidget from '@/components/EmbedBadgeWidget';
 
 interface DashboardGridProps {
   items: any[];
@@ -42,10 +43,12 @@ export default function DashboardGrid({ items, email }: DashboardGridProps) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map(item => (
-            <ToolCard 
-              key={item.id} 
-              item={item} 
-            />
+            <div key={item.id} className="flex flex-col gap-3">
+              <ToolCard item={item} />
+              {item.status === 'approved' && (
+                <EmbedBadgeWidget itemId={item.id} itemTitle={item.title} compact />
+              )}
+            </div>
           ))}
         </div>
       )}

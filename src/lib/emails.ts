@@ -139,6 +139,8 @@ export async function sendApprovalEmail(email: string, title: string, id: string
   }
 
   const liveLink = `https://ecomstacksdirectory.com/items/${id}`;
+  const badgeImgLight = 'https://ecomstacksdirectory.com/api/badge?theme=light';
+  const badgeSnippetEscaped = `&lt;a href=&quot;${liveLink}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;&lt;img src=&quot;${badgeImgLight}&quot; alt=&quot;Featured on EcomStacks&quot; width=&quot;220&quot; height=&quot;54&quot; /&gt;&lt;/a&gt;`;
 
   try {
     const { data, error } = await resend.emails.send({
@@ -150,15 +152,26 @@ export async function sendApprovalEmail(email: string, title: string, id: string
           <h1 style="color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; font-size: 24px;">Your tool is live! 🎉</h1>
           <p>Great news! Your tool <strong>${title}</strong> has been successfully approved and is now officially published on EcomStacks Directory.</p>
           
-          <p>It is visible to thousands of e-commerce store owners, operators, and D2C brands searching for advanced AI and SaaS solutions to optimize their growth.</p>
+          <p>It is visible to e-commerce store owners, founders, and marketers searching for curated AI and SaaS solutions to optimize their growth.</p>
           
-          <div style="text-align: center; margin: 30px 0;">
+          <div style="text-align: center; margin: 28px 0;">
             <a href="${liveLink}" style="background-color: #0f172a; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">View Your Live Listing 🚀</a>
           </div>
 
-          <div style="background-color: #f8fafc; border-radius: 8px; padding: 15px; margin: 20px 0; border: 1px solid #e2e8f0;">
-            <h3 style="margin-top: 0; color: #0f172a;">✨ Live on EcomStacks</h3>
-            <p style="margin-bottom: 0;">Your listing is now active and indexed on the directory, connecting your tool directly with e-commerce founders and operators searching for solutions.</p>
+          <div style="background-color: #f8fafc; border-radius: 10px; padding: 18px; margin: 24px 0; border: 1px solid #e2e8f0;">
+            <h3 style="margin-top: 0; color: #0f172a; font-size: 16px;">🏅 Show Off Your Official "Featured on EcomStacks" Badge</h3>
+            <p style="font-size: 13px; color: #475569; margin-bottom: 14px;">
+              Add our official verified badge to your website footer or landing page to build instant trust with visitors and boost referral traffic back to your listing:
+            </p>
+            <div style="text-align: center; margin: 14px 0;">
+              <a href="${liveLink}" target="_blank" rel="noopener">
+                <img src="${badgeImgLight}" alt="Featured on EcomStacks" width="220" height="54" style="display: inline-block; border: 0;" />
+              </a>
+            </div>
+            <p style="font-size: 12px; font-weight: bold; color: #0f172a; margin-bottom: 6px;">Copy &amp; paste this HTML snippet (Dark theme also available via <code>?theme=dark</code>):</p>
+            <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 11px; color: #1e293b; word-break: break-all;">
+              ${badgeSnippetEscaped}
+            </div>
           </div>
           
           <p>Thank you for submitting your tool and helping us grow the e-commerce SaaS ecosystem!</p>

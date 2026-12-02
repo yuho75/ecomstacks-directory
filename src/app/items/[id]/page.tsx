@@ -10,6 +10,7 @@ import EditToolButton from '@/components/EditToolButton';
 import ItemViewTracker from '@/components/ItemViewTracker';
 import VisitWebsiteButton from '@/components/VisitWebsiteButton';
 import ItemReviews from '@/components/ItemReviews';
+import EmbedBadgeWidget from '@/components/EmbedBadgeWidget';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
@@ -583,6 +584,9 @@ export default async function Page({ params }: PageProps) {
                   </div>
                 ))
               )}
+
+              {/* Official Maker Embed Badge */}
+              <EmbedBadgeWidget itemId={item.id} itemTitle={item.title} compact />
 
               {/* Sidebar CTA */}
               <div className="bg-primary-container p-md rounded-xl text-white shadow-md">
