@@ -140,13 +140,33 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: 'Tool Not Found | EcomStacks',
     };
   }
+
+  const canonicalUrl = `https://ecomstacksdirectory.com/items/${item.id}`;
+  const seoTitle = `${item.title} Review, Pricing & Alternatives (2026) | EcomStacks`;
+  const rawDesc = item.description
+    ? `${item.title}: ${item.description}. Read our in-depth review, pros & cons, pricing model, top alternatives, and user reviews on EcomStacks.`
+    : `Read our in-depth ${item.title} review, key features, pricing model, pros & cons, top alternatives, and verified customer reviews on EcomStacks.`;
+  const seoDescription = rawDesc.length > 160 ? `${rawDesc.slice(0, 157)}...` : rawDesc;
+
   return {
-    title: `${item.title} | EcomStacks Directory`,
-    description: item.description,
+    title: seoTitle,
+    description: seoDescription,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
-      title: `${item.title} - Curated E-commerce Stack`,
-      description: item.description,
-      images: [{ url: item.image_url }],
+      title: seoTitle,
+      description: seoDescription,
+      url: canonicalUrl,
+      type: 'article',
+      siteName: 'EcomStacks',
+      images: item.image_url ? [{ url: item.image_url, alt: `${item.title} Preview` }] : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: seoTitle,
+      description: seoDescription,
+      images: item.image_url ? [item.image_url] : [],
     },
   };
 }
@@ -186,8 +206,99 @@ export default async function Page({ params }: PageProps) {
     ? seoData.tags.filter((t: any) => typeof t === 'string' && t.trim().length > 0).slice(0, 2)
     : [];
 
+  // Build JSON-LD structured data for Google Rich Snippets (SoftwareApplication + AggregateRating + BreadcrumbList)
+  const pageUrl = `https://ecomstacksdirectory.com/items/${item.id}`;
+  const reviewCount = reviews.length;
+  const avgRating =
+    reviewCount > 0
+      ? Number(
+          (
+            reviews.reduce((sum: number, r: any) => sum + (Number(r.rating) || 5), 0) /
+            reviewCount
+          ).toFixed(1)
+        )
+      : item.rating
+        ? Number(item.rating)
+        : null;
+
+  const softwareJsonLd: Record<string, any> = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: item.title,
+    description: item.description || overviewText.slice(0, 200),
+    url: pageUrl,
+    sameAs: item.url,
+    applicationCategory: item.category || 'BusinessApplication',
+    operatingSystem: 'Web',
+    image: optimizedImage,
+  };
+
+  if (avgRating && (reviewCount > 0 || (item.rating_count && item.rating_count > 0))) {
+    softwareJsonLd.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: avgRating,
+      bestRating: 5,
+      worstRating: 1,
+      ratingCount: reviewCount > 0 ? reviewCount : Number(item.rating_count),
+    };
+  }
+
+  if (reviewCount > 0) {
+    softwareJsonLd.review = reviews.slice(0, 5).map((r: any) => ({
+      '@type': 'Review',
+      author: {
+        '@type': 'Person',
+        name: r.author || 'Verified User',
+      },
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: Number(r.rating) || 5,
+        bestRating: 5,
+        worstRating: 1,
+      },
+      reviewBody: r.content,
+    }));
+  }
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: 'https://ecomstacksdirectory.com',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: item.category || 'Tools',
+        item: 'https://ecomstacksdirectory.com',
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: item.title,
+        item: pageUrl,
+      },
+    ],
+  };
+
+  const safeJsonLd = (obj: any) => JSON.stringify(obj).replace(/</g, '\\u003c');
+
   return (
     <>
+      {/* Structured Data for Google Search Rich Snippets */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
+
       {/* Silent click & view tracker - fires card_view on mount */}
       <ItemViewTracker itemId={item.id} />
 

@@ -7,18 +7,22 @@ export const metadata: Metadata = {
   title: 'EcomStacks Directory | Top Micro-Tools for E-commerce & Solo Brands',
   description: 'Curated directory of high-converting visual, automation, and marketing micro-tools trusted by Shopify, Etsy, and Amazon brand builders to double their revenue.',
   keywords: 'e-commerce directory, Shopify tools, micro-tools, solo brand, 1-person shopify, image optimizer, copywriting automation, ecom stacks',
-  metadataBase: new URL('https://portal-main-lilac.vercel.app'), // Portal main Vercel link as base
+  metadataBase: new URL('https://ecomstacksdirectory.com'),
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
-    title: 'EcomStacks Directory Platform',
-    description: 'Double your e-commerce revenue with the best curated collection of micro-tools for Shopify, Etsy, and Amazon sellers.',
+    title: 'EcomStacks Directory | Curated AI & E-Commerce Tools',
+    description: 'Discover curated AI, visual design, automation, and marketing tools with in-depth reviews, pricing breakdowns, and top alternatives.',
+    url: 'https://ecomstacksdirectory.com',
     type: 'website',
     locale: 'en_US',
     siteName: 'EcomStacks',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'EcomStacks Directory Platform',
-    description: 'Curated 1-person e-commerce stack to scale storefront conversion rates.',
+    title: 'EcomStacks Directory | Curated AI & E-Commerce Tools',
+    description: 'Discover curated AI, visual design, automation, and marketing tools with in-depth reviews, pricing breakdowns, and top alternatives.',
   },
   verification: {
     google: '7vSf6mpofEcQ1ira1jC9w4wyQHe3xh9I3JRbLl190is',
