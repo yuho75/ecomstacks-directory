@@ -163,6 +163,29 @@ export default async function Page({ params }: PageProps) {
   const reviews = await getReviewsByItemId(item.id);
   const optimizedImage = getOptimizedCloudinaryUrl(item.image_url);
 
+  // Parse structured SEO / detailed overview JSON once for hero tags and detailed sections
+  let overviewText = item.detailed_overview || '';
+  let seoData: any = {};
+
+  if (overviewText.trim().startsWith('{')) {
+    try {
+      seoData = JSON.parse(overviewText);
+      overviewText = seoData.overview || '';
+    } catch (e) {
+      console.error('Failed to parse detailed_overview JSON:', e);
+    }
+  }
+
+  if (!overviewText) {
+    overviewText = item.description
+      ? `${item.title} is designed to streamline modern creative and digital operations. ${item.description}. Built with simplicity and performance in mind, it allows creators, solo founders, and agile teams to execute professional workflows without unnecessary technical complexity.`
+      : `${item.title} provides specialized functionality to accelerate online workflows, helping modern creators and digital operators save time and scale their projects effectively.`;
+  }
+
+  const dynamicTags: string[] = Array.isArray(seoData.tags)
+    ? seoData.tags.filter((t: any) => typeof t === 'string' && t.trim().length > 0).slice(0, 2)
+    : [];
+
   return (
     <>
       {/* Silent click & view tracker - fires card_view on mount */}
@@ -207,12 +230,14 @@ export default async function Page({ params }: PageProps) {
               <span className="bg-surface-container-high text-on-surface-variant px-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider border border-outline-variant">
                 {item.category}
               </span>
-              <span className="bg-surface-container-high text-on-surface-variant px-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider border border-outline-variant">
-                Shopify Optimized
-              </span>
-              <span className="bg-surface-container-high text-on-surface-variant px-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider border border-outline-variant">
-                1-Person Scale
-              </span>
+              {dynamicTags.map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="bg-surface-container-high text-on-surface-variant px-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider border border-outline-variant"
+                >
+                  {tag}
+                </span>
+              ))}
             </div>
             <div className="flex flex-col sm:flex-row gap-md items-stretch sm:items-center">
               <VisitWebsiteButton itemId={item.id} url={item.url} />
@@ -234,24 +259,6 @@ export default async function Page({ params }: PageProps) {
               <h2 className="font-headline-md text-headline-md text-on-surface mb-md">Detailed Overview</h2>
               <div className="space-y-md text-on-surface-variant font-body-md leading-relaxed">
                 {(() => {
-                  let overviewText = item.detailed_overview || '';
-                  let seoData: any = {};
-
-                  if (overviewText.trim().startsWith('{')) {
-                    try {
-                      seoData = JSON.parse(overviewText);
-                      overviewText = seoData.overview || '';
-                    } catch (e) {
-                      console.error('Failed to parse detailed_overview JSON:', e);
-                    }
-                  }
-
-                  if (!overviewText) {
-                    overviewText = item.description 
-                      ? `${item.title} is designed to streamline modern creative and digital operations. ${item.description}. Built with simplicity and performance in mind, it allows creators, solo founders, and agile teams to execute professional workflows without unnecessary technical complexity.`
-                      : `${item.title} provides specialized functionality to accelerate online workflows, helping modern creators and digital operators save time and scale their projects effectively.`;
-                  }
-
                   return (
                     <div className="space-y-lg">
                       <p className="text-[17px] leading-relaxed text-on-surface-variant font-medium">{overviewText}</p>

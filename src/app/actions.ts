@@ -25,6 +25,9 @@ export async function approveItem(id: string, secretKey: string | null) {
   const isBypass = process.env.NEXT_PUBLIC_MOCK_BYPASS === 'true';
   const isPlaceholder = !process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes('placeholder');
 
+  let aiEnriched = false;
+  let reviewsInserted = 0;
+
   if (isPlaceholder || isBypass) {
     const { updateMockItemStatus } = await import('@/lib/mockDb');
     const updated = await updateMockItemStatus(id, 'approved');
@@ -32,10 +35,10 @@ export async function approveItem(id: string, secretKey: string | null) {
       throw new Error('Item not found in mock database.');
     }
   } else {
-    // 1. Fetch the item's raw submission fields to analyze
+    // 1. Fetch the item's fields to check if AI enrichment is needed
     const { data: itemData, error: fetchError } = await supabaseAdmin
       .from('items')
-      .select('title, url, description, detailed_overview, email')
+      .select('title, url, description, category, detailed_overview, key_features, email')
       .eq('id', id)
       .single();
 
@@ -43,12 +46,96 @@ export async function approveItem(id: string, secretKey: string | null) {
       throw new Error(`Failed to retrieve item details: ${fetchError?.message || 'Not found'}`);
     }
 
-    // 2. Approve the item as submitted by the customer
+    // Check if structured detailed_overview + deep_dive already exist
+    let hasFullOverview = false;
+    const rawOverview = (itemData.detailed_overview || '').trim();
+    if (rawOverview.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(rawOverview);
+        if (
+          parsed.overview &&
+          parsed.target_audience &&
+          Array.isArray(parsed.pros) && parsed.pros.length > 0 &&
+          Array.isArray(parsed.cons) && parsed.cons.length > 0 &&
+          parsed.pricing &&
+          Array.isArray(parsed.deep_dive) && parsed.deep_dive.length > 0
+        ) {
+          hasFullOverview = true;
+        }
+      } catch {
+        hasFullOverview = false;
+      }
+    }
+
+    // Check existing reviews count for this item
+    const { count: existingReviewsCount } = await supabaseAdmin
+      .from('reviews')
+      .select('*', { count: 'exact', head: true })
+      .eq('item_id', id);
+
+    const needsReviews = (existingReviewsCount || 0) === 0;
+    const needsEnrichment = !hasFullOverview || !itemData.key_features || itemData.key_features.length < 3 || needsReviews;
+
+    const updatePayload: Record<string, any> = {
+      status: 'approved',
+    };
+
+    // 2. Automatically generate missing overview, deep_dive, key_features, and 4 customer reviews via Gemini
+    if (needsEnrichment) {
+      try {
+        const { generateToolDetailsWithAI } = await import('@/lib/gemini');
+        const generated = await generateToolDetailsWithAI(
+          itemData.title,
+          itemData.url,
+          itemData.description || '',
+          itemData.category || ''
+        );
+
+        if (generated) {
+          if (!hasFullOverview) {
+            updatePayload.detailed_overview = JSON.stringify(generated.detailed_overview_json);
+          }
+          if (!itemData.key_features || itemData.key_features.length < 3) {
+            updatePayload.key_features = generated.key_features.slice(0, 3);
+            updatePayload.key_features_descriptions = generated.key_features_descriptions.slice(0, 3);
+          }
+
+          if (needsReviews && Array.isArray(generated.reviews) && generated.reviews.length > 0) {
+            const topFour = generated.reviews.slice(0, 4);
+            updatePayload.rating = 5.0;
+            updatePayload.rating_count = topFour.length;
+            updatePayload.customer_review = topFour[0]?.content || null;
+            updatePayload.customer_review_author = topFour[0]?.author || null;
+            updatePayload.customer_review_2 = topFour[1]?.content || null;
+            updatePayload.customer_review_2_author = topFour[1]?.author || null;
+
+            const reviewRows = topFour.map((rev) => ({
+              item_id: id,
+              author: String(rev.author || 'Alex Morgan').split(',')[0].trim(),
+              rating: typeof rev.rating === 'number' ? Math.min(5, Math.max(4, Math.round(rev.rating))) : 5,
+              content: String(rev.content || '').trim(),
+              status: 'approved',
+            }));
+
+            const { error: revError } = await supabaseAdmin.from('reviews').insert(reviewRows);
+            if (revError) {
+              console.error('Failed to auto-insert generated reviews:', revError);
+            } else {
+              reviewsInserted = reviewRows.length;
+            }
+          }
+
+          aiEnriched = true;
+        }
+      } catch (aiErr) {
+        console.error('AI auto-enrichment during approval failed (continuing approval):', aiErr);
+      }
+    }
+
+    // 3. Approve the item (with any AI-enriched fields)
     const { error } = await supabaseAdmin
       .from('items')
-      .update({
-        status: 'approved'
-      })
+      .update(updatePayload)
       .eq('id', id);
 
     if (error) {
@@ -64,16 +151,17 @@ export async function approveItem(id: string, secretKey: string | null) {
     }
   }
 
-  // Instantly revalidate the Landing Page and the Detail Page to invalidate Vercel CDN ISR cache
+  // Instantly revalidate the Landing Page, Pricing (Early Bird count), Detail Page, and Admin cache
   try {
     revalidatePath('/');
+    revalidatePath('/pricing');
     revalidatePath(`/items/${id}`);
     revalidatePath('/admin');
   } catch (revalErr) {
     console.warn('Revalidation warning:', revalErr);
   }
 
-  return { success: true };
+  return { success: true, aiEnriched, reviewsInserted };
 }
 
 /**

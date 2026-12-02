@@ -7,6 +7,7 @@ import AdminLoginForm from '@/components/AdminLoginForm';
 import { logoutAdmin, logoutAndRedirectToHome } from '@/app/actions';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 interface AdminPageProps {
   searchParams: {
