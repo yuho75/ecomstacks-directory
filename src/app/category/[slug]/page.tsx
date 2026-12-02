@@ -50,13 +50,12 @@ async function getItemsByCategory(categoryName: string) {
   return [];
 }
 
-function extractShortPricing(rawOverview: string | null | undefined): string {
+function extractPricingText(rawOverview: string | null | undefined): string {
   if (!rawOverview || !rawOverview.trim().startsWith('{')) return 'See official site';
   try {
     const parsed = JSON.parse(rawOverview);
     const pricing = String(parsed.pricing || '').trim();
-    if (!pricing) return 'See official site';
-    return pricing.length > 95 ? `${pricing.slice(0, 92)}...` : pricing;
+    return pricing || 'See official site';
   } catch {
     return 'See official site';
   }
@@ -273,18 +272,18 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 <tbody className="divide-y divide-outline-variant/40">
                   {sortedItems.map((item: any) => (
                     <tr key={item.id} className="hover:bg-surface-container-low/60 transition-colors">
-                      <td className="py-3 pr-4 font-bold text-on-surface whitespace-nowrap">
+                      <td className="py-3.5 pr-4 font-bold text-on-surface whitespace-nowrap align-top">
                         <Link href={`/items/${item.id}`} className="hover:text-primary transition-colors">
                           {item.title}
                         </Link>
                       </td>
-                      <td className="py-3 pr-4 text-on-surface-variant max-w-xs">
+                      <td className="py-3.5 pr-4 text-on-surface-variant align-top leading-relaxed min-w-[200px] max-w-sm">
                         {item.description}
                       </td>
-                      <td className="py-3 pr-4 text-on-surface-variant text-xs max-w-xs">
-                        {extractShortPricing(item.detailed_overview)}
+                      <td className="py-3.5 pr-4 text-on-surface-variant text-xs align-top leading-relaxed min-w-[240px] max-w-md">
+                        {extractPricingText(item.detailed_overview)}
                       </td>
-                      <td className="py-3 text-right whitespace-nowrap">
+                      <td className="py-3.5 text-right whitespace-nowrap align-top">
                         <div className="inline-flex items-center gap-3 text-xs font-semibold">
                           <Link href={`/items/${item.id}`} className="text-primary hover:underline">
                             Review

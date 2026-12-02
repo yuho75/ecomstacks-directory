@@ -26,12 +26,6 @@ function parseSeoJson(raw: string | null | undefined): any {
   }
 }
 
-function truncateText(text: string, maxLen: number): string {
-  const clean = (text || '').trim();
-  if (!clean) return '—';
-  return clean.length > maxLen ? `${clean.slice(0, maxLen - 3)}...` : clean;
-}
-
 async function getToolAndAlternatives(id: string) {
   const isBypass = process.env.NEXT_PUBLIC_MOCK_BYPASS === 'true';
   const isPlaceholder =
@@ -384,22 +378,22 @@ export default async function AlternativesPage({ params }: AlternativesPageProps
               <tbody className="divide-y divide-outline-variant/40">
                 {/* Current Tool Row Highlighted */}
                 <tr className="bg-primary/5">
-                  <td className="py-3.5 pr-4 font-bold text-primary whitespace-nowrap">
+                  <td className="py-4 pr-4 font-bold text-primary whitespace-nowrap align-top">
                     {item.title}{' '}
                     <span className="ml-1 text-[10px] bg-primary text-white px-1.5 py-0.5 rounded uppercase">
                       Current
                     </span>
                   </td>
-                  <td className="py-3.5 pr-4 text-xs text-on-surface-variant max-w-[220px]">
-                    {truncateText(seoData.target_audience || item.description, 90)}
+                  <td className="py-4 pr-4 text-xs text-on-surface-variant align-top leading-relaxed min-w-[200px]">
+                    {seoData.target_audience || item.description}
                   </td>
-                  <td className="py-3.5 pr-4 text-xs text-on-surface-variant max-w-[220px]">
-                    {truncateText(seoData.pros?.[0] || item.description, 90)}
+                  <td className="py-4 pr-4 text-xs text-on-surface-variant align-top leading-relaxed min-w-[200px]">
+                    {seoData.pros?.[0] || item.description}
                   </td>
-                  <td className="py-3.5 pr-4 text-xs text-on-surface-variant max-w-[200px]">
-                    {truncateText(seoData.pricing || 'See official site', 80)}
+                  <td className="py-4 pr-4 text-xs text-on-surface-variant align-top leading-relaxed min-w-[220px]">
+                    {seoData.pricing || 'See official site'}
                   </td>
-                  <td className="py-3.5 text-right whitespace-nowrap">
+                  <td className="py-4 text-right whitespace-nowrap align-top">
                     <Link href={`/items/${item.id}`} className="text-xs font-bold text-primary hover:underline">
                       Full Review →
                     </Link>
@@ -411,21 +405,21 @@ export default async function AlternativesPage({ params }: AlternativesPageProps
                   const altSeo = parseSeoJson(alt.detailed_overview);
                   return (
                     <tr key={alt.id} className="hover:bg-surface-container-low/60 transition-colors">
-                      <td className="py-3.5 pr-4 font-bold text-on-surface whitespace-nowrap">
+                      <td className="py-4 pr-4 font-bold text-on-surface whitespace-nowrap align-top">
                         <Link href={`/items/${alt.id}`} className="hover:text-primary transition-colors">
                           {alt.title}
                         </Link>
                       </td>
-                      <td className="py-3.5 pr-4 text-xs text-on-surface-variant max-w-[220px]">
-                        {truncateText(altSeo.target_audience || alt.description, 90)}
+                      <td className="py-4 pr-4 text-xs text-on-surface-variant align-top leading-relaxed min-w-[200px]">
+                        {altSeo.target_audience || alt.description}
                       </td>
-                      <td className="py-3.5 pr-4 text-xs text-on-surface-variant max-w-[220px]">
-                        {truncateText(altSeo.pros?.[0] || alt.description, 90)}
+                      <td className="py-4 pr-4 text-xs text-on-surface-variant align-top leading-relaxed min-w-[200px]">
+                        {altSeo.pros?.[0] || alt.description}
                       </td>
-                      <td className="py-3.5 pr-4 text-xs text-on-surface-variant max-w-[200px]">
-                        {truncateText(altSeo.pricing || 'See official site', 80)}
+                      <td className="py-4 pr-4 text-xs text-on-surface-variant align-top leading-relaxed min-w-[220px]">
+                        {altSeo.pricing || 'See official site'}
                       </td>
-                      <td className="py-3.5 text-right whitespace-nowrap">
+                      <td className="py-4 text-right whitespace-nowrap align-top">
                         <Link href={`/items/${alt.id}`} className="text-xs font-bold text-primary hover:underline">
                           Review →
                         </Link>
@@ -493,8 +487,8 @@ export default async function AlternativesPage({ params }: AlternativesPageProps
                     )}
 
                     {altSeo.pricing && (
-                      <p className="text-xs text-on-surface-variant bg-surface-container-low rounded-lg p-2.5 mb-4 border border-outline-variant/40">
-                        <strong className="text-on-surface">Pricing:</strong> {truncateText(altSeo.pricing, 130)}
+                      <p className="text-xs text-on-surface-variant bg-surface-container-low rounded-lg p-2.5 mb-4 border border-outline-variant/40 leading-relaxed">
+                        <strong className="text-on-surface">Pricing:</strong> {altSeo.pricing}
                       </p>
                     )}
 
