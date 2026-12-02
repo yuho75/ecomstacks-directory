@@ -201,6 +201,12 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mr-1">
               Explore Categories:
             </span>
+            <Link
+              href="/"
+              className="px-3 py-1.5 rounded-full text-xs font-semibold transition-all bg-surface-container hover:bg-surface-container-high text-on-surface-variant"
+            >
+              All Tools
+            </Link>
             {CATEGORY_LIST.map((c) => (
               <Link
                 key={c.slug}

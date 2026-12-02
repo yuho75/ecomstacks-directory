@@ -356,8 +356,15 @@ export default async function Page({ params }: PageProps) {
                 </span>
               ))}
             </div>
-            <div className="flex flex-col sm:flex-row gap-md items-stretch sm:items-center">
+            <div className="flex flex-wrap gap-sm items-stretch sm:items-center">
               <VisitWebsiteButton itemId={item.id} url={item.url} />
+              <Link
+                href={`/items/${item.id}/alternatives`}
+                className="inline-flex items-center justify-center gap-xs bg-surface-container-high hover:bg-primary hover:text-white text-on-surface px-4 py-3 rounded-lg font-label-md text-label-md border border-outline-variant transition-all active:scale-95 whitespace-nowrap"
+              >
+                <span className="material-symbols-outlined text-[18px]">compare_arrows</span>
+                Compare Alternatives
+              </Link>
               <EditToolButton itemId={item.id} itemTitle={item.title} />
               <div className="flex items-center gap-xs text-on-surface-variant font-label-md whitespace-nowrap self-center">
                 <span className="material-symbols-outlined text-primary text-[18px]">verified</span>

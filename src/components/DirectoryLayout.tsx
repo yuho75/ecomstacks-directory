@@ -6,6 +6,7 @@ import ToolCard from '@/components/ToolCard';
 import SubmissionModal from '@/components/SubmissionModal';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { categoryToSlug } from '@/lib/categories';
 
 type Tier = 'standard' | 'featured' | 'premium';
 
@@ -159,21 +160,27 @@ export default function DirectoryLayout({ initialItems }: DirectoryLayoutProps) 
         {/* Directory Anchor */}
         <div id="directory-anchor" className="scroll-mt-20"></div>
 
-        {/* Filtering Tabs */}
+        {/* Category Navigation Tabs (Links directly to dedicated SEO Category Pages) */}
         <div className="flex flex-wrap items-center justify-center gap-sm mb-md border-b border-outline-variant pb-sm">
-          {CATEGORIES.map(category => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`px-md py-base rounded-full font-label-sm text-label-sm transition-all duration-200 select-none ${
-                activeCategory === category
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'bg-surface-container hover:bg-surface-container-high text-on-surface-variant'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
+          {CATEGORIES.map(category =>
+            category === 'All' ? (
+              <button
+                key={category}
+                onClick={() => setActiveCategory('All')}
+                className="px-md py-base rounded-full font-label-sm text-label-sm transition-all duration-200 select-none bg-primary text-on-primary shadow-sm"
+              >
+                All
+              </button>
+            ) : (
+              <Link
+                key={category}
+                href={`/category/${categoryToSlug(category)}`}
+                className="px-md py-base rounded-full font-label-sm text-label-sm transition-all duration-200 select-none bg-surface-container hover:bg-primary hover:text-on-primary text-on-surface-variant"
+              >
+                {category}
+              </Link>
+            )
+          )}
         </div>
 
         {/* Tool Card Grid */}
