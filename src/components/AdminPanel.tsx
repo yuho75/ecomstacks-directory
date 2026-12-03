@@ -96,7 +96,7 @@ export default function AdminPanel({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [tierFilter, setTierFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'created_at' | 'title' | 'cardViews' | 'websiteClicks'>('created_at');
+  const [sortBy, setSortBy] = useState<'created_at' | 'title' | 'category' | 'tier' | 'cardViews' | 'websiteClicks'>('created_at');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
   const [currentPage, setCurrentPage] = useState(1);
@@ -272,10 +272,10 @@ export default function AdminPanel({
 
   const getCategoryBadgeClass = (category: string) => {
     const cat = (category || '').toLowerCase();
-    if (cat.includes('visual')) return 'bg-purple-50 text-purple-700 border-purple-200';
-    if (cat.includes('automation')) return 'bg-blue-50 text-blue-700 border-blue-200';
+    if (cat.includes('visual')) return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (cat.includes('automation')) return 'bg-sky-50 text-sky-700 border-sky-200';
     if (cat.includes('store')) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    if (cat.includes('copywriting') || cat.includes('marketing')) return 'bg-amber-50 text-amber-700 border-amber-200';
+    if (cat.includes('copywriting') || cat.includes('marketing')) return 'bg-amber-50 text-amber-800 border-amber-300';
     return 'bg-neutral-100 text-neutral-700 border-neutral-200';
   };
 
@@ -288,15 +288,25 @@ export default function AdminPanel({
     return category || 'Other';
   };
 
-  const handleSortToggle = (field: 'created_at' | 'title' | 'cardViews' | 'websiteClicks') => {
+  const handleSortToggle = (field: 'created_at' | 'title' | 'category' | 'tier' | 'cardViews' | 'websiteClicks') => {
     if (sortBy === field) {
       setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'));
     } else {
       setSortBy(field);
-      setSortDir(field === 'title' ? 'asc' : 'desc');
+      setSortDir(field === 'title' || field === 'category' ? 'asc' : 'desc');
     }
     setCurrentPage(1);
   };
+
+  // Live breakdown counts for Category & Plan filters
+  const categoryCounts: Record<string, number> = {};
+  const tierCounts: Record<string, number> = { standard: 0, featured: 0, premium: 0 };
+  activeItems.forEach(it => {
+    const c = (it.category || '').trim();
+    categoryCounts[c] = (categoryCounts[c] || 0) + 1;
+    const t = (it.tier || 'standard').toLowerCase();
+    tierCounts[t] = (tierCounts[t] || 0) + 1;
+  });
 
   const isToolTab = activeTab === 'pending' || activeTab === 'approved' || activeTab === 'rejected';
 
@@ -323,10 +333,25 @@ export default function AdminPanel({
     );
   });
 
+  const tierRank = (tier?: string) => {
+    const t = (tier || 'standard').toLowerCase();
+    if (t === 'premium') return 3;
+    if (t === 'featured') return 2;
+    return 1;
+  };
+
   const sortedActiveItems = [...filteredActiveItems].sort((a, b) => {
     const dir = sortDir === 'asc' ? 1 : -1;
     if (sortBy === 'title') {
       return a.title.localeCompare(b.title) * dir;
+    }
+    if (sortBy === 'category') {
+      const cmp = (a.category || '').localeCompare(b.category || '');
+      return cmp !== 0 ? cmp * dir : a.title.localeCompare(b.title);
+    }
+    if (sortBy === 'tier') {
+      const cmp = tierRank(a.tier) - tierRank(b.tier);
+      return cmp !== 0 ? cmp * dir : new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     }
     if (sortBy === 'cardViews') {
       const aVal = itemClickStats[a.id]?.cardViews || 0;
@@ -736,11 +761,11 @@ export default function AdminPanel({
               className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-[12px] font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
               aria-label="카테고리 필터"
             >
-              <option value="all">전체 카테고리</option>
-              <option value="Visual & Design">Visual &amp; Design</option>
-              <option value="Copywriting & Marketing">Copywriting &amp; Marketing</option>
-              <option value="Store Optimization">Store Optimization</option>
-              <option value="Automation">Automation</option>
+              <option value="all">전체 카테고리 ({activeItems.length})</option>
+              <option value="Visual & Design">Visual &amp; Design ({categoryCounts['Visual & Design'] || 0})</option>
+              <option value="Copywriting & Marketing">Copywriting &amp; Marketing ({categoryCounts['Copywriting & Marketing'] || 0})</option>
+              <option value="Store Optimization">Store Optimization ({categoryCounts['Store Optimization'] || 0})</option>
+              <option value="Automation">Automation ({categoryCounts['Automation'] || 0})</option>
             </select>
 
             {/* Tier Filter */}
@@ -753,10 +778,10 @@ export default function AdminPanel({
               className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-[12px] font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
               aria-label="플랜 필터"
             >
-              <option value="all">전체 플랜</option>
-              <option value="standard">Standard ($9.99)</option>
-              <option value="featured">Featured ($49/mo)</option>
-              <option value="premium">Premium ($199)</option>
+              <option value="all">전체 플랜 ({activeItems.length})</option>
+              <option value="standard">Standard ({tierCounts.standard || 0})</option>
+              <option value="featured">Featured ({tierCounts.featured || 0})</option>
+              <option value="premium">Premium ({tierCounts.premium || 0})</option>
             </select>
 
             {/* Items Per Page */}
@@ -1262,8 +1287,32 @@ export default function AdminPanel({
                           </span>
                         </button>
                       </th>
-                      <th className="py-3 px-3 whitespace-nowrap">카테고리</th>
-                      <th className="py-3 px-3 whitespace-nowrap">플랜</th>
+                      <th className="py-3 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleSortToggle('category')}
+                          className={`inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer ${sortBy === 'category' ? 'text-primary' : ''}`}
+                          title="카테고리별 정렬"
+                        >
+                          <span>카테고리</span>
+                          <span className="material-symbols-outlined text-[14px]">
+                            {sortBy === 'category' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'}
+                          </span>
+                        </button>
+                      </th>
+                      <th className="py-3 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleSortToggle('tier')}
+                          className={`inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer ${sortBy === 'tier' ? 'text-primary' : ''}`}
+                          title="플랜별 정렬"
+                        >
+                          <span>플랜</span>
+                          <span className="material-symbols-outlined text-[14px]">
+                            {sortBy === 'tier' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'}
+                          </span>
+                        </button>
+                      </th>
                       <th className="py-3 px-3 whitespace-nowrap text-right">
                         <div className="inline-flex items-center gap-2">
                           <button
@@ -1356,43 +1405,79 @@ export default function AdminPanel({
                                     href={item.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="hover:text-primary hover:underline truncate max-w-[200px] inline-flex items-center gap-0.5"
+                                    className="hover:text-primary hover:underline truncate max-w-[200px]"
                                     title={item.url}
                                   >
-                                    <span className="truncate">{cleanDomain}</span>
-                                    <span className="material-symbols-outlined text-[11px] shrink-0">open_in_new</span>
+                                    {cleanDomain}
                                   </a>
                                 </div>
                               </div>
                             </div>
                           </td>
 
-                          {/* 2. Category Pill */}
+                          {/* 2. Category Pill (Click to filter by category) */}
                           <td className="py-2.5 px-3 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getCategoryBadgeClass(item.category)}`}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCategoryFilter(prev => prev === item.category ? 'all' : item.category);
+                                setCurrentPage(1);
+                              }}
+                              title={categoryFilter === item.category ? '클릭하면 전체 보기' : `'${item.category}'만 모아보기`}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border transition-all cursor-pointer hover:brightness-95 ${getCategoryBadgeClass(item.category)} ${
+                                categoryFilter === item.category ? 'ring-2 ring-offset-1 ring-primary' : ''
+                              }`}
                             >
                               {getCategoryShortLabel(item.category)}
-                            </span>
+                            </button>
                           </td>
 
-                          {/* 3. Plan Tier */}
+                          {/* 3. Plan Tier (Click to filter by tier) */}
                           <td className="py-2.5 px-3 whitespace-nowrap">
-                            {item.tier === 'premium' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                <span className="material-symbols-outlined text-[12px]">diamond</span>
-                                Premium
-                              </span>
-                            ) : item.tier === 'featured' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
-                                <span className="material-symbols-outlined text-[12px]">workspace_premium</span>
-                                Featured
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-neutral-100 text-neutral-600 border border-neutral-200/80">
-                                Standard
-                              </span>
-                            )}
+                            {(() => {
+                              const t = (item.tier || 'standard').toLowerCase();
+                              const isSelected = tierFilter === t;
+                              const toggleTier = () => {
+                                setTierFilter(prev => (prev === t ? 'all' : t));
+                                setCurrentPage(1);
+                              };
+                              if (t === 'premium') {
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={toggleTier}
+                                    title={isSelected ? '클릭하면 전체 플랜 보기' : 'Premium 플랜만 모아보기'}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 cursor-pointer hover:brightness-95 transition-all ${isSelected ? 'ring-2 ring-offset-1 ring-amber-500' : ''}`}
+                                  >
+                                    <span className="material-symbols-outlined text-[12px]">diamond</span>
+                                    Premium
+                                  </button>
+                                );
+                              }
+                              if (t === 'featured') {
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={toggleTier}
+                                    title={isSelected ? '클릭하면 전체 플랜 보기' : 'Featured 플랜만 모아보기'}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 cursor-pointer hover:brightness-95 transition-all ${isSelected ? 'ring-2 ring-offset-1 ring-indigo-500' : ''}`}
+                                  >
+                                    <span className="material-symbols-outlined text-[12px]">workspace_premium</span>
+                                    Featured
+                                  </button>
+                                );
+                              }
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={toggleTier}
+                                  title={isSelected ? '클릭하면 전체 플랜 보기' : 'Standard 플랜만 모아보기'}
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-neutral-100 text-neutral-600 border border-neutral-200/80 cursor-pointer hover:bg-neutral-200/70 transition-all ${isSelected ? 'ring-2 ring-offset-1 ring-neutral-500' : ''}`}
+                                >
+                                  Standard
+                                </button>
+                              );
+                            })()}
                           </td>
 
                           {/* 4. Views / Clicks (Aligned tabular numbers) */}
