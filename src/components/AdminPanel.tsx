@@ -92,10 +92,15 @@ export default function AdminPanel({
   const [success, setSuccess] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
 
-  // Search & Pagination States
+  // Search, Filter, Sort, View & Pagination States
   const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [tierFilter, setTierFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'created_at' | 'title' | 'cardViews' | 'websiteClicks'>('created_at');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
+  const [itemsPerPage, setItemsPerPage] = useState<number>(20);
 
   // Time range selector state for analytics chart (7d, 30d, 90d, 180d, 365d, all)
   const [timeRange, setTimeRange] = useState<7 | 30 | 90 | 180 | 365 | 'all'>(7);
@@ -243,7 +248,71 @@ export default function AdminPanel({
       ? approvedItems 
       : rejectedItems;
 
+  // Map live review counts by item ID for table status indicator
+  const reviewCountMap: Record<string, number> = {};
+  liveReviewsState.forEach(r => {
+    reviewCountMap[r.item_id] = (reviewCountMap[r.item_id] || 0) + 1;
+  });
+
+  const hasFullAiContent = (item: Item): boolean => {
+    const raw = (item.detailed_overview || '').trim();
+    if (!raw.startsWith('{')) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      return Boolean(
+        parsed.overview &&
+        parsed.target_audience &&
+        Array.isArray(parsed.pros) && parsed.pros.length > 0 &&
+        Array.isArray(parsed.deep_dive) && parsed.deep_dive.length > 0
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const getCategoryBadgeClass = (category: string) => {
+    const cat = (category || '').toLowerCase();
+    if (cat.includes('visual')) return 'bg-purple-50 text-purple-700 border-purple-200';
+    if (cat.includes('automation')) return 'bg-blue-50 text-blue-700 border-blue-200';
+    if (cat.includes('store')) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (cat.includes('copywriting') || cat.includes('marketing')) return 'bg-amber-50 text-amber-700 border-amber-200';
+    return 'bg-neutral-100 text-neutral-700 border-neutral-200';
+  };
+
+  const getCategoryShortLabel = (category: string) => {
+    const cat = (category || '').toLowerCase();
+    if (cat.includes('visual')) return 'Visual & Design';
+    if (cat.includes('automation')) return 'Automation';
+    if (cat.includes('store')) return 'Store Opt.';
+    if (cat.includes('copywriting') || cat.includes('marketing')) return 'Marketing';
+    return category || 'Other';
+  };
+
+  const handleSortToggle = (field: 'created_at' | 'title' | 'cardViews' | 'websiteClicks') => {
+    if (sortBy === field) {
+      setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setSortBy(field);
+      setSortDir(field === 'title' ? 'asc' : 'desc');
+    }
+    setCurrentPage(1);
+  };
+
+  const isToolTab = activeTab === 'pending' || activeTab === 'approved' || activeTab === 'rejected';
+
   const filteredActiveItems = activeItems.filter(item => {
+    // Category filter
+    if (categoryFilter !== 'all') {
+      if ((item.category || '').toLowerCase().trim() !== categoryFilter.toLowerCase().trim()) {
+        return false;
+      }
+    }
+    // Tier filter
+    if (tierFilter !== 'all') {
+      const normalizedTier = (item.tier || 'standard').toLowerCase();
+      if (normalizedTier !== tierFilter) return false;
+    }
+    // Search term
     const term = searchTerm.toLowerCase().trim();
     if (!term) return true;
     return (
@@ -254,9 +323,27 @@ export default function AdminPanel({
     );
   });
 
-  const totalItems = filteredActiveItems.length;
+  const sortedActiveItems = [...filteredActiveItems].sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    if (sortBy === 'title') {
+      return a.title.localeCompare(b.title) * dir;
+    }
+    if (sortBy === 'cardViews') {
+      const aVal = itemClickStats[a.id]?.cardViews || 0;
+      const bVal = itemClickStats[b.id]?.cardViews || 0;
+      return (aVal - bVal) * dir;
+    }
+    if (sortBy === 'websiteClicks') {
+      const aVal = itemClickStats[a.id]?.websiteClicks || 0;
+      const bVal = itemClickStats[b.id]?.websiteClicks || 0;
+      return (aVal - bVal) * dir;
+    }
+    return (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) * dir;
+  });
+
+  const totalItems = sortedActiveItems.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
-  const paginatedItems = filteredActiveItems.slice(
+  const paginatedItems = sortedActiveItems.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
@@ -608,8 +695,8 @@ export default function AdminPanel({
         </div>
       )}
 
-      {/* Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-sm items-stretch sm:items-center justify-between bg-surface-container-lowest border border-outline-variant rounded-xl p-sm mb-sm shadow-sm">
+      {/* Search, Filter & View Controls Bar */}
+      <div className="flex flex-col lg:flex-row gap-sm items-stretch lg:items-center justify-between bg-surface-container-lowest border border-outline-variant rounded-xl p-sm mb-sm shadow-sm">
         <div className="relative flex-grow">
           <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px] select-none">search</span>
           <input
@@ -635,8 +722,107 @@ export default function AdminPanel({
             </button>
           )}
         </div>
-        
-        {searchTerm && (
+
+        {/* Full-option Controls for Tool Tabs */}
+        {isToolTab && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Category Filter */}
+            <select
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-[12px] font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+              aria-label="카테고리 필터"
+            >
+              <option value="all">전체 카테고리</option>
+              <option value="Visual & Design">Visual &amp; Design</option>
+              <option value="Copywriting & Marketing">Copywriting &amp; Marketing</option>
+              <option value="Store Optimization">Store Optimization</option>
+              <option value="Automation">Automation</option>
+            </select>
+
+            {/* Tier Filter */}
+            <select
+              value={tierFilter}
+              onChange={(e) => {
+                setTierFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-[12px] font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+              aria-label="플랜 필터"
+            >
+              <option value="all">전체 플랜</option>
+              <option value="standard">Standard ($9.99)</option>
+              <option value="featured">Featured ($49/mo)</option>
+              <option value="premium">Premium ($199)</option>
+            </select>
+
+            {/* Items Per Page */}
+            <select
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-2 text-[12px] font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+              aria-label="페이지당 표시 개수"
+            >
+              <option value={12}>12개씩</option>
+              <option value={20}>20개씩</option>
+              <option value={50}>50개씩</option>
+            </select>
+
+            {/* View Mode Toggle (Table / Card) */}
+            <div className="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`px-2.5 py-1.5 rounded-md text-[12px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'text-neutral-500 hover:text-neutral-800'
+                }`}
+                title="표 보기"
+              >
+                <span className="material-symbols-outlined text-[16px]">table_rows</span>
+                <span className="hidden sm:inline">표</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('card')}
+                className={`px-2.5 py-1.5 rounded-md text-[12px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                  viewMode === 'card'
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'text-neutral-500 hover:text-neutral-800'
+                }`}
+                title="카드 보기"
+              >
+                <span className="material-symbols-outlined text-[16px]">view_agenda</span>
+                <span className="hidden sm:inline">카드</span>
+              </button>
+            </div>
+
+            {(searchTerm || categoryFilter !== 'all' || tierFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setCategoryFilter('all');
+                  setTierFilter('all');
+                  setCurrentPage(1);
+                }}
+                className="text-[12px] font-bold text-primary bg-primary/10 hover:bg-primary/20 px-2.5 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-[14px]">restart_alt</span>
+                초기화 ({totalItems})
+              </button>
+            )}
+          </div>
+        )}
+
+        {!isToolTab && searchTerm && (
           <div className="text-[13px] font-bold text-neutral-500 bg-primary/5 px-md py-sm rounded-lg border border-primary/10 text-center sm:text-right shrink-0 flex items-center justify-center gap-xs">
             <span className="material-symbols-outlined text-[16px] text-primary">filter_list</span>
             <span>
@@ -1057,7 +1243,305 @@ export default function AdminPanel({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-base animate-in fade-in duration-300">
+          {viewMode === 'table' ? (
+            /* ── SaaS Data Table View (Full Option) ── */
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm animate-in fade-in duration-300">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="bg-surface-container-low border-b border-outline-variant text-[11.5px] font-bold uppercase tracking-wider text-neutral-500 select-none">
+                      <th className="py-3 pl-4 pr-3">
+                        <button
+                          type="button"
+                          onClick={() => handleSortToggle('title')}
+                          className="inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer"
+                        >
+                          <span>툴 (Tool)</span>
+                          <span className="material-symbols-outlined text-[14px]">
+                            {sortBy === 'title' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'}
+                          </span>
+                        </button>
+                      </th>
+                      <th className="py-3 px-3 whitespace-nowrap">카테고리</th>
+                      <th className="py-3 px-3 whitespace-nowrap">플랜</th>
+                      <th className="py-3 px-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleSortToggle('cardViews')}
+                            className={`inline-flex items-center gap-0.5 hover:text-primary transition-colors cursor-pointer ${sortBy === 'cardViews' ? 'text-primary' : ''}`}
+                            title="카드 조회수순 정렬"
+                          >
+                            <span>조회</span>
+                            <span className="material-symbols-outlined text-[13px]">
+                              {sortBy === 'cardViews' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'}
+                            </span>
+                          </button>
+                          <span className="text-neutral-300">/</span>
+                          <button
+                            type="button"
+                            onClick={() => handleSortToggle('websiteClicks')}
+                            className={`inline-flex items-center gap-0.5 hover:text-primary transition-colors cursor-pointer ${sortBy === 'websiteClicks' ? 'text-primary' : ''}`}
+                            title="외부 사이트 방문순 정렬"
+                          >
+                            <span>방문</span>
+                            <span className="material-symbols-outlined text-[13px]">
+                              {sortBy === 'websiteClicks' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'}
+                            </span>
+                          </button>
+                        </div>
+                      </th>
+                      <th className="py-3 px-3 whitespace-nowrap">AI / 리뷰</th>
+                      <th className="py-3 px-3 whitespace-nowrap">등록자</th>
+                      <th className="py-3 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleSortToggle('created_at')}
+                          className={`inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer ${sortBy === 'created_at' ? 'text-primary' : ''}`}
+                        >
+                          <span>등록일</span>
+                          <span className="material-symbols-outlined text-[14px]">
+                            {sortBy === 'created_at' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'}
+                          </span>
+                        </button>
+                      </th>
+                      <th className="py-3 pl-3 pr-4 whitespace-nowrap text-right">관리</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/50 text-[13px]">
+                    {paginatedItems.map(item => {
+                      const isProcessing = processingId === item.id;
+                      const views = itemClickStats[item.id]?.cardViews || 0;
+                      const clicks = itemClickStats[item.id]?.websiteClicks || 0;
+                      const revCount = reviewCountMap[item.id] || 0;
+                      const aiReady = hasFullAiContent(item);
+                      const cleanDomain = item.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+                      return (
+                        <tr
+                          key={item.id}
+                          className={`hover:bg-primary/[0.03] transition-colors ${isProcessing ? 'opacity-50' : ''}`}
+                        >
+                          {/* 1. Tool Thumbnail + Title + Domain */}
+                          <td className="py-2.5 pl-4 pr-3 max-w-[300px]">
+                            <div className="flex items-center gap-2.5">
+                              <a
+                                href={`/items/${item.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-12 h-8 rounded border border-outline-variant bg-surface-container-low overflow-hidden shrink-0 block"
+                                title="라이브 상세 페이지 열기"
+                              >
+                                <img
+                                  src={getOptimizedCloudinaryUrl(item.image_url)}
+                                  alt={item.title}
+                                  className="w-full h-full object-cover"
+                                  loading="lazy"
+                                />
+                              </a>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <a
+                                    href={`/items/${item.id}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-bold text-on-surface hover:text-primary transition-colors truncate"
+                                    title={item.title}
+                                  >
+                                    {item.title}
+                                  </a>
+                                </div>
+                                <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
+                                  <a
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="hover:text-primary hover:underline truncate max-w-[200px] inline-flex items-center gap-0.5"
+                                    title={item.url}
+                                  >
+                                    <span className="truncate">{cleanDomain}</span>
+                                    <span className="material-symbols-outlined text-[11px] shrink-0">open_in_new</span>
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* 2. Category Pill */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getCategoryBadgeClass(item.category)}`}
+                            >
+                              {getCategoryShortLabel(item.category)}
+                            </span>
+                          </td>
+
+                          {/* 3. Plan Tier */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            {item.tier === 'premium' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                <span className="material-symbols-outlined text-[12px]">diamond</span>
+                                Premium
+                              </span>
+                            ) : item.tier === 'featured' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+                                <span className="material-symbols-outlined text-[12px]">workspace_premium</span>
+                                Featured
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-neutral-100 text-neutral-600 border border-neutral-200/80">
+                                Standard
+                              </span>
+                            )}
+                          </td>
+
+                          {/* 4. Views / Clicks (Aligned tabular numbers) */}
+                          <td className="py-2.5 px-3 whitespace-nowrap text-right tabular-nums">
+                            <div className="inline-flex items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                                  views > 0
+                                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/70'
+                                    : 'bg-neutral-50 text-neutral-400 border border-neutral-200/60'
+                                }`}
+                                title={`카드 조회 ${views}회`}
+                              >
+                                <span className="material-symbols-outlined text-[12px]">visibility</span>
+                                {views.toLocaleString()}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                                  clicks > 0
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                                    : 'bg-neutral-50 text-neutral-400 border border-neutral-200/60'
+                                }`}
+                                title={`외부 사이트 방문 ${clicks}회`}
+                              >
+                                <span className="material-symbols-outlined text-[12px]">north_east</span>
+                                {clicks.toLocaleString()}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* 5. AI Content + Review Count Status */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10.5px] font-bold border ${
+                                  aiReady
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                                }`}
+                                title={aiReady ? '상세 개요·장단점·심층 리뷰 작성 완료' : '상세 콘텐츠 미작성'}
+                              >
+                                <span className="material-symbols-outlined text-[12px]">
+                                  {aiReady ? 'check_circle' : 'pending'}
+                                </span>
+                                {aiReady ? 'AI' : '대기'}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-0.5 text-[11px] font-bold tabular-nums ${
+                                  revCount > 0 ? 'text-amber-600' : 'text-neutral-400'
+                                }`}
+                                title={`승인된 고객 리뷰 ${revCount}건`}
+                              >
+                                <span className="material-symbols-outlined text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                                {revCount}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* 6. Submitter Email */}
+                          <td className="py-2.5 px-3 max-w-[165px]">
+                            <span
+                              className="block truncate text-[12px] text-neutral-500"
+                              title={item.email}
+                            >
+                              {item.email}
+                            </span>
+                          </td>
+
+                          {/* 7. Created Date */}
+                          <td className="py-2.5 px-3 whitespace-nowrap text-[12px] text-neutral-500 font-medium tabular-nums">
+                            {formatDate(item.created_at)}
+                          </td>
+
+                          {/* 8. Compact Actions */}
+                          <td className="py-2.5 pl-3 pr-4 whitespace-nowrap text-right">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                disabled={isProcessing}
+                                onClick={() => setEditingItem(item)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-outline-variant/80 transition-colors cursor-pointer"
+                                title="상세 수정"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">edit</span>
+                                <span>수정</span>
+                              </button>
+                              {activeTab === 'pending' ? (
+                                <>
+                                  <button
+                                    disabled={isProcessing}
+                                    onClick={() => handleApprove(item.id)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] font-bold bg-green-600 hover:bg-green-700 text-white transition-colors cursor-pointer"
+                                  >
+                                    {isProcessing ? (
+                                      <>
+                                        <svg className="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                        </svg>
+                                        <span>AI 작성중</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span className="material-symbols-outlined text-[14px]">check</span>
+                                        <span>승인</span>
+                                      </>
+                                    )}
+                                  </button>
+                                  <button
+                                    disabled={isProcessing}
+                                    onClick={() => handleReject(item.id)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[12px] font-semibold bg-error/10 hover:bg-error text-error hover:text-white border border-error/20 transition-colors cursor-pointer"
+                                    title="거절"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">block</span>
+                                  </button>
+                                </>
+                              ) : activeTab === 'approved' ? (
+                                <button
+                                  disabled={isProcessing}
+                                  onClick={() => handleReject(item.id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] font-semibold bg-error/10 hover:bg-error text-error hover:text-white border border-error/20 transition-colors cursor-pointer"
+                                  title="비공개 / 거절로 이동"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]">unpublished</span>
+                                  <span>숨김</span>
+                                </button>
+                              ) : (
+                                <button
+                                  disabled={isProcessing}
+                                  onClick={() => handleApprove(item.id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] font-bold bg-green-600 hover:bg-green-700 text-white transition-colors cursor-pointer"
+                                  title="다시 승인 및 공개"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]">publish</span>
+                                  <span>복구</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            /* ── Card View (Legacy Toggle) ── */
+            <div className="grid grid-cols-1 gap-base animate-in fade-in duration-300">
           {paginatedItems.map(item => {
             const isProcessing = processingId === item.id;
             return (
@@ -1239,7 +1723,8 @@ export default function AdminPanel({
               </div>
             );
           })}
-        </div>
+          </div>
+          )}
 
         {/* Pagination Controls */}
         {totalPages > 1 && (
