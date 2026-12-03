@@ -939,17 +939,17 @@ export default function AdminPanel({
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="bg-[#151519] border-b border-white/[0.12] text-[12px] font-bold tracking-wide text-zinc-200 select-none">
-                      <th className="py-3 pl-4 pr-3">
+                    <tr className="bg-[#151519] border-b border-white/[0.12] text-[11.5px] font-bold tracking-wide text-zinc-200 select-none">
+                      <th className="py-3 pl-3 pr-2">
                         <button
                           type="button"
                           onClick={() => handleSortToggle('title')}
-                          className={`inline-flex items-center gap-1 hover:text-white transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-0.5 hover:text-white transition-colors cursor-pointer ${
                             sortBy === 'title' ? 'text-[#ff7a45]' : ''
                           }`}
                         >
                           <span>툴 (Tool)</span>
-                          <span className="material-symbols-outlined text-[14px]">
+                          <span className="material-symbols-outlined text-[13px]">
                             {sortBy === 'title'
                               ? sortDir === 'asc'
                                 ? 'arrow_upward'
@@ -958,16 +958,16 @@ export default function AdminPanel({
                           </span>
                         </button>
                       </th>
-                      <th className="py-3 px-3 whitespace-nowrap">
+                      <th className="py-3 px-2 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSortToggle('category')}
-                          className={`inline-flex items-center gap-1 hover:text-white transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-0.5 hover:text-white transition-colors cursor-pointer ${
                             sortBy === 'category' ? 'text-[#ff7a45]' : ''
                           }`}
                         >
                           <span>카테고리</span>
-                          <span className="material-symbols-outlined text-[14px]">
+                          <span className="material-symbols-outlined text-[13px]">
                             {sortBy === 'category'
                               ? sortDir === 'asc'
                                 ? 'arrow_upward'
@@ -976,16 +976,16 @@ export default function AdminPanel({
                           </span>
                         </button>
                       </th>
-                      <th className="py-3 px-3 whitespace-nowrap">
+                      <th className="py-3 px-2 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSortToggle('tier')}
-                          className={`inline-flex items-center gap-1 hover:text-white transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-0.5 hover:text-white transition-colors cursor-pointer ${
                             sortBy === 'tier' ? 'text-[#ff7a45]' : ''
                           }`}
                         >
                           <span>플랜</span>
-                          <span className="material-symbols-outlined text-[14px]">
+                          <span className="material-symbols-outlined text-[13px]">
                             {sortBy === 'tier'
                               ? sortDir === 'asc'
                                 ? 'arrow_upward'
@@ -994,8 +994,8 @@ export default function AdminPanel({
                           </span>
                         </button>
                       </th>
-                      <th className="py-3 px-3 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <th className="py-3 px-2 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => handleSortToggle('cardViews')}
@@ -1004,7 +1004,7 @@ export default function AdminPanel({
                             }`}
                           >
                             <span>조회</span>
-                            <span className="material-symbols-outlined text-[13px]">
+                            <span className="material-symbols-outlined text-[12px]">
                               {sortBy === 'cardViews'
                                 ? sortDir === 'asc'
                                   ? 'arrow_upward'
@@ -1021,7 +1021,7 @@ export default function AdminPanel({
                             }`}
                           >
                             <span>방문</span>
-                            <span className="material-symbols-outlined text-[13px]">
+                            <span className="material-symbols-outlined text-[12px]">
                               {sortBy === 'websiteClicks'
                                 ? sortDir === 'asc'
                                   ? 'arrow_upward'
@@ -1031,18 +1031,18 @@ export default function AdminPanel({
                           </button>
                         </div>
                       </th>
-                      <th className="py-3 px-3 whitespace-nowrap">AI / 리뷰</th>
-                      <th className="py-3 px-3 whitespace-nowrap">등록자</th>
-                      <th className="py-3 px-3 whitespace-nowrap">
+                      <th className="py-3 px-2 whitespace-nowrap">AI / 리뷰</th>
+                      <th className="py-3 px-2 whitespace-nowrap">등록자</th>
+                      <th className="py-3 px-2 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSortToggle('created_at')}
-                          className={`inline-flex items-center gap-1 hover:text-white transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-0.5 hover:text-white transition-colors cursor-pointer ${
                             sortBy === 'created_at' ? 'text-[#ff7a45]' : ''
                           }`}
                         >
                           <span>등록일</span>
-                          <span className="material-symbols-outlined text-[14px]">
+                          <span className="material-symbols-outlined text-[13px]">
                             {sortBy === 'created_at'
                               ? sortDir === 'asc'
                                 ? 'arrow_upward'
@@ -1051,10 +1051,10 @@ export default function AdminPanel({
                           </span>
                         </button>
                       </th>
-                      <th className="py-3 pl-3 pr-4 whitespace-nowrap text-right">관리</th>
+                      <th className="py-3 pl-2 pr-3 whitespace-nowrap text-right">관리</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.08] text-[13px]">
+                  <tbody className="divide-y divide-white/[0.08] text-[12.5px]">
                     {paginatedItems.map((item) => {
                       const isProcessing = processingId === item.id;
                       const views = itemClickStats[item.id]?.cardViews || 0;
@@ -1074,13 +1074,13 @@ export default function AdminPanel({
                           }`}
                         >
                           {/* 1. Thumbnail + Title + Domain */}
-                          <td className="py-3 pl-4 pr-3 max-w-[300px]">
-                            <div className="flex items-center gap-2.5">
+                          <td className="py-2.5 pl-3 pr-2 max-w-[215px]">
+                            <div className="flex items-center gap-2">
                               <a
                                 href={`/items/${item.id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-12 h-8 rounded-[2px] border border-white/[0.14] bg-[#16161b] overflow-hidden shrink-0 block"
+                                className="w-10 h-7 rounded-[2px] border border-white/[0.14] bg-[#16161b] overflow-hidden shrink-0 block"
                                 title="라이브 상세 페이지 열기"
                               >
                                 <img
@@ -1091,19 +1091,19 @@ export default function AdminPanel({
                                 />
                               </a>
                               <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1">
                                   <a
                                     href={`/items/${item.id}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="font-bold text-[13.5px] text-white hover:text-[#ff7a45] transition-colors truncate"
+                                    className="font-bold text-[13px] text-white hover:text-[#ff7a45] transition-colors truncate"
                                     title={item.title}
                                   >
                                     {item.title}
                                   </a>
                                   {siteHealth?.status === 'down' && (
                                     <span
-                                      className="inline-flex items-center px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold bg-rose-500/20 text-rose-200 border border-rose-500/40 shrink-0"
+                                      className="inline-flex items-center px-1 py-0.5 rounded-[2px] text-[9.5px] font-bold bg-rose-500/20 text-rose-200 border border-rose-500/40 shrink-0"
                                       title={siteHealth.error || '접속 불가'}
                                     >
                                       접속불가
@@ -1111,7 +1111,7 @@ export default function AdminPanel({
                                   )}
                                   {siteHealth?.hasBadge && (
                                     <span
-                                      className="inline-flex items-center px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-500/40 shrink-0"
+                                      className="inline-flex items-center px-1 py-0.5 rounded-[2px] text-[9.5px] font-bold bg-amber-500/20 text-amber-200 border border-amber-500/40 shrink-0"
                                       title="EcomStacks 공식 배지/역백링크 확인됨"
                                     >
                                       배지
@@ -1122,7 +1122,7 @@ export default function AdminPanel({
                                   href={item.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[12px] text-zinc-400 hover:text-zinc-200 truncate block max-w-[210px]"
+                                  className="text-[11.5px] text-zinc-400 hover:text-zinc-200 truncate block max-w-[155px]"
                                   title={item.url}
                                 >
                                   {cleanDomain}
@@ -1132,7 +1132,7 @@ export default function AdminPanel({
                           </td>
 
                           {/* 2. Category Pill */}
-                          <td className="py-3 px-3 whitespace-nowrap">
+                          <td className="py-2.5 px-2 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => {
@@ -1141,7 +1141,7 @@ export default function AdminPanel({
                                 );
                                 setCurrentPage(1);
                               }}
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-[2px] text-[11.5px] font-semibold border transition-all cursor-pointer hover:brightness-125 ${getCategoryBadgeClass(
+                              className={`inline-flex items-center px-2 py-0.5 rounded-[2px] text-[11px] font-semibold border transition-all cursor-pointer hover:brightness-125 ${getCategoryBadgeClass(
                                 item.category
                               )} ${
                                 categoryFilter === item.category ? 'ring-1 ring-white' : ''
@@ -1152,7 +1152,7 @@ export default function AdminPanel({
                           </td>
 
                           {/* 3. Plan Tier */}
-                          <td className="py-3 px-3 whitespace-nowrap">
+                          <td className="py-2.5 px-2 whitespace-nowrap">
                             {(() => {
                               const t = (item.tier || 'standard').toLowerCase();
                               const isSelected = tierFilter === t;
@@ -1165,11 +1165,11 @@ export default function AdminPanel({
                                   <button
                                     type="button"
                                     onClick={toggleTier}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] text-[11.5px] font-bold bg-amber-500/20 text-amber-200 border border-amber-500/40 cursor-pointer ${
+                                    className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-[2px] text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-500/40 cursor-pointer ${
                                       isSelected ? 'ring-1 ring-amber-300' : ''
                                     }`}
                                   >
-                                    <span className="material-symbols-outlined text-[13px]">diamond</span>
+                                    <span className="material-symbols-outlined text-[12px]">diamond</span>
                                     Premium
                                   </button>
                                 );
@@ -1179,11 +1179,11 @@ export default function AdminPanel({
                                   <button
                                     type="button"
                                     onClick={toggleTier}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] text-[11.5px] font-bold bg-[#e85d2a]/20 text-[#ff8b5e] border border-[#e85d2a]/40 cursor-pointer ${
+                                    className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-[2px] text-[11px] font-bold bg-[#e85d2a]/20 text-[#ff8b5e] border border-[#e85d2a]/40 cursor-pointer ${
                                       isSelected ? 'ring-1 ring-[#ff7a45]' : ''
                                     }`}
                                   >
-                                    <span className="material-symbols-outlined text-[13px]">workspace_premium</span>
+                                    <span className="material-symbols-outlined text-[12px]">workspace_premium</span>
                                     Featured
                                   </button>
                                 );
@@ -1192,7 +1192,7 @@ export default function AdminPanel({
                                 <button
                                   type="button"
                                   onClick={toggleTier}
-                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-[2px] text-[11.5px] font-medium bg-white/[0.06] text-zinc-200 border border-white/[0.12] hover:text-white cursor-pointer ${
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-[2px] text-[11px] font-medium bg-white/[0.06] text-zinc-200 border border-white/[0.12] hover:text-white cursor-pointer ${
                                     isSelected ? 'ring-1 ring-white' : ''
                                   }`}
                                 >
@@ -1203,55 +1203,55 @@ export default function AdminPanel({
                           </td>
 
                           {/* 4. Views / Clicks */}
-                          <td className="py-3 px-3 whitespace-nowrap text-right tabular-nums">
-                            <div className="inline-flex items-center gap-1.5">
+                          <td className="py-2.5 px-2 whitespace-nowrap text-right tabular-nums">
+                            <div className="inline-flex items-center gap-1">
                               <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11.5px] font-bold border ${
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] text-[11px] font-bold border ${
                                   views > 0
                                     ? 'bg-white/[0.08] text-zinc-100 border-white/[0.16]'
                                     : 'bg-transparent text-zinc-400 border-white/[0.09]'
                                 }`}
                                 title={`카드 조회 ${views}회`}
                               >
-                                <span className="material-symbols-outlined text-[12px]">visibility</span>
+                                <span className="material-symbols-outlined text-[11px]">visibility</span>
                                 {views.toLocaleString()}
                               </span>
                               <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11.5px] font-bold border ${
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] text-[11px] font-bold border ${
                                   clicks > 0
                                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                                     : 'bg-transparent text-zinc-400 border-white/[0.09]'
                                 }`}
                                 title={`외부 사이트 방문 ${clicks}회`}
                               >
-                                <span className="material-symbols-outlined text-[12px]">north_east</span>
+                                <span className="material-symbols-outlined text-[11px]">north_east</span>
                                 {clicks.toLocaleString()}
                               </span>
                             </div>
                           </td>
 
                           {/* 5. AI / Reviews */}
-                          <td className="py-3 px-3 whitespace-nowrap">
-                            <div className="inline-flex items-center gap-2">
+                          <td className="py-2.5 px-2 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
                               <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11px] font-bold border ${
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] text-[10.5px] font-bold border ${
                                   aiReady
                                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                                     : 'bg-amber-500/15 text-amber-200 border-amber-500/35'
                                 }`}
                               >
-                                <span className="material-symbols-outlined text-[12px]">
+                                <span className="material-symbols-outlined text-[11px]">
                                   {aiReady ? 'check_circle' : 'pending'}
                                 </span>
                                 {aiReady ? 'AI' : '대기'}
                               </span>
                               <span
-                                className={`inline-flex items-center gap-0.5 text-[12px] font-bold tabular-nums ${
+                                className={`inline-flex items-center gap-0.5 text-[11.5px] font-bold tabular-nums ${
                                   revCount > 0 ? 'text-[#ff7a45]' : 'text-zinc-400'
                                 }`}
                               >
                                 <span
-                                  className="material-symbols-outlined text-[13px]"
+                                  className="material-symbols-outlined text-[12px]"
                                   style={{ fontVariationSettings: "'FILL' 1" }}
                                 >
                                   star
@@ -1262,10 +1262,10 @@ export default function AdminPanel({
                           </td>
 
                           {/* 6. Submitter Email */}
-                          <td className="py-3 px-3 max-w-[190px]">
-                            <div className="flex items-center gap-1.5">
+                          <td className="py-2.5 px-2 max-w-[140px]">
+                            <div className="flex items-center gap-1">
                               <span
-                                className={`block truncate text-[12px] ${
+                                className={`block truncate text-[11.5px] ${
                                   emailBounceEvent ? 'text-rose-300 font-semibold' : 'text-zinc-300'
                                 }`}
                                 title={
@@ -1278,7 +1278,7 @@ export default function AdminPanel({
                               </span>
                               {emailBounceEvent && (
                                 <span
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold bg-rose-500/25 text-rose-200 border border-rose-500/40 shrink-0"
+                                  className="inline-flex items-center px-1 py-0.5 rounded-[2px] text-[9.5px] font-bold bg-rose-500/25 text-rose-200 border border-rose-500/40 shrink-0"
                                   title={`이메일 발송 반송됨 (${emailBounceEvent})`}
                                 >
                                   반송
@@ -1288,20 +1288,20 @@ export default function AdminPanel({
                           </td>
 
                           {/* 7. Created Date */}
-                          <td className="py-3 px-3 whitespace-nowrap text-[12px] text-zinc-300 tabular-nums">
+                          <td className="py-2.5 px-2 whitespace-nowrap text-[11.5px] text-zinc-300 tabular-nums">
                             {formatDate(item.created_at)}
                           </td>
 
                           {/* 8. Actions */}
-                          <td className="py-3 pl-3 pr-4 whitespace-nowrap text-right">
-                            <div className="inline-flex items-center justify-end gap-1.5">
+                          <td className="py-2.5 pl-2 pr-3 whitespace-nowrap text-right">
+                            <div className="inline-flex items-center justify-end gap-1">
                               <button
                                 disabled={isProcessing}
                                 onClick={() => setEditingItem(item)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[2px] text-[12px] font-semibold bg-white/[0.08] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.16] transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-0.5 px-2 py-1 rounded-[2px] text-[11.5px] font-semibold bg-white/[0.08] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.16] transition-colors cursor-pointer"
                                 title="상세 수정"
                               >
-                                <span className="material-symbols-outlined text-[14px]">edit</span>
+                                <span className="material-symbols-outlined text-[13px]">edit</span>
                                 <span>수정</span>
                               </button>
                               {activeTab === 'pending' ? (
@@ -1309,19 +1309,19 @@ export default function AdminPanel({
                                   <button
                                     disabled={isProcessing}
                                     onClick={() => handleApprove(item.id)}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[2px] text-[12px] font-bold bg-white hover:bg-zinc-200 text-black transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-0.5 px-2 py-1 rounded-[2px] text-[11.5px] font-bold bg-white hover:bg-zinc-200 text-black transition-colors cursor-pointer"
                                   >
                                     {isProcessing ? (
                                       <>
-                                        <svg className="animate-spin h-3.5 w-3.5 text-black" fill="none" viewBox="0 0 24 24">
+                                        <svg className="animate-spin h-3 w-3 text-black" fill="none" viewBox="0 0 24 24">
                                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                                         </svg>
-                                        <span>AI 작성중</span>
+                                        <span>AI중</span>
                                       </>
                                     ) : (
                                       <>
-                                        <span className="material-symbols-outlined text-[14px]">check</span>
+                                        <span className="material-symbols-outlined text-[13px]">check</span>
                                         <span>승인</span>
                                       </>
                                     )}
@@ -1329,30 +1329,30 @@ export default function AdminPanel({
                                   <button
                                     disabled={isProcessing}
                                     onClick={() => handleReject(item.id)}
-                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-[2px] text-[12px] bg-rose-500/15 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/35 transition-colors cursor-pointer"
+                                    className="inline-flex items-center px-1.5 py-1 rounded-[2px] text-[11.5px] bg-rose-500/15 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/35 transition-colors cursor-pointer"
                                     title="거절"
                                   >
-                                    <span className="material-symbols-outlined text-[15px]">block</span>
+                                    <span className="material-symbols-outlined text-[14px]">block</span>
                                   </button>
                                 </>
                               ) : activeTab === 'approved' ? (
                                 <button
                                   disabled={isProcessing}
                                   onClick={() => handleReject(item.id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[2px] text-[12px] font-semibold bg-rose-500/15 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/35 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-[2px] text-[11.5px] font-semibold bg-rose-500/15 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/35 transition-colors cursor-pointer"
                                   title="비공개 / 거절로 이동"
                                 >
-                                  <span className="material-symbols-outlined text-[14px]">unpublished</span>
+                                  <span className="material-symbols-outlined text-[13px]">unpublished</span>
                                   <span>숨김</span>
                                 </button>
                               ) : (
                                 <button
                                   disabled={isProcessing}
                                   onClick={() => handleApprove(item.id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[2px] text-[12px] font-bold bg-emerald-400 hover:bg-emerald-300 text-black transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-[2px] text-[11.5px] font-bold bg-emerald-400 hover:bg-emerald-300 text-black transition-colors cursor-pointer"
                                   title="다시 승인 및 공개"
                                 >
-                                  <span className="material-symbols-outlined text-[14px]">publish</span>
+                                  <span className="material-symbols-outlined text-[13px]">publish</span>
                                   <span>복구</span>
                                 </button>
                               )}
