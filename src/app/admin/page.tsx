@@ -584,19 +584,19 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                   className="text-[18px] font-extrabold tracking-[-0.03em] text-white select-none flex items-center gap-2"
                   style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
                 >
-                  <span>Ecom<span className="text-zinc-500">Stacks</span></span>
-                  <span className="hidden sm:inline-block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400 border-l border-white/15 pl-2 group-hover:text-[#e85d2a]">
+                  <span>Ecom<span className="text-zinc-400">Stacks</span></span>
+                  <span className="hidden sm:inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-300 border-l border-white/20 pl-2 group-hover:text-[#ff7a45]">
                     CONSOLE
                   </span>
                 </span>
               </button>
             </form>
 
-            <span className="hidden md:inline-flex items-center gap-1.5 bg-[#e85d2a]/10 text-[#e85d2a] px-2 py-0.5 rounded-[2px] font-mono text-[10px] uppercase tracking-[0.14em] font-semibold border border-[#e85d2a]/25">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#e85d2a] animate-pulse" />
+            <span className="hidden md:inline-flex items-center gap-1.5 bg-[#e85d2a]/15 text-[#ff8b5e] px-2.5 py-0.5 rounded-[2px] text-[11px] uppercase tracking-[0.1em] font-bold border border-[#e85d2a]/35">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#ff7a45] animate-pulse" />
               SYSTEM ADMIN
             </span>
-            <span className="hidden lg:inline-flex items-center gap-1.5 bg-white/[0.03] text-zinc-500 px-2 py-0.5 rounded-[2px] font-mono text-[10px] uppercase tracking-[0.12em] border border-white/[0.08] select-none">
+            <span className="hidden lg:inline-flex items-center gap-1.5 bg-white/[0.05] text-zinc-300 px-2.5 py-0.5 rounded-[2px] font-mono text-[11px] tracking-[0.06em] border border-white/[0.12] select-none">
               SINCE 2026-05-25
             </span>
           </div>
@@ -606,18 +606,18 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 border border-white/[0.12] bg-white/[0.02] hover:bg-white/[0.07] text-zinc-300 hover:text-white px-3 py-1.5 rounded-[3px] font-mono text-[11px] uppercase tracking-[0.1em] transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 border border-white/[0.18] bg-white/[0.05] hover:bg-white/[0.12] text-zinc-100 hover:text-white px-3 py-1.5 rounded-[3px] text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors"
             >
               <span>LIVE SITE</span>
-              <span className="material-symbols-outlined text-[13px]">north_east</span>
+              <span className="material-symbols-outlined text-[14px]">north_east</span>
             </Link>
             {isAuthenticated && (
               <form action={logoutAdmin}>
                 <button
                   type="submit"
-                  className="border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white px-3 py-1.5 rounded-[3px] font-mono text-[11px] uppercase tracking-[0.1em] font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+                  className="border border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500 hover:text-white px-3 py-1.5 rounded-[3px] text-[12px] uppercase tracking-[0.06em] font-bold transition-all cursor-pointer flex items-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-[14px]">logout</span>
+                  <span className="material-symbols-outlined text-[15px]">logout</span>
                   <span>LOGOUT</span>
                 </button>
               </form>
@@ -647,19 +647,19 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       </main>
 
       {/* Admin Footer */}
-      <footer className="w-full bg-[#070709] border-t border-white/[0.08] shrink-0 text-zinc-500">
+      <footer className="w-full bg-[#070709] border-t border-white/[0.1] shrink-0 text-zinc-400">
         <div className="max-w-container-max w-full mx-auto px-gutter py-5 flex flex-col md:flex-row justify-between items-center gap-3">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-emerald-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               SESSION ACTIVE
             </span>
-            <span className="text-white/15">|</span>
-            <p className="font-mono text-[11px] text-zinc-500">
+            <span className="text-white/20">|</span>
+            <p className="text-[12px] text-zinc-300">
               EcomStacks Control Room · Global Edge Revalidation Enabled
             </p>
           </div>
-          <p className="font-mono text-[11px] text-zinc-600">
+          <p className="text-[12px] text-zinc-400">
             © {new Date().getFullYear()} ECOMSTACKS DIRECTORY
           </p>
         </div>

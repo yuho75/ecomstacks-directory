@@ -197,8 +197,8 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
   ];
 
   const inputCls =
-    'w-full bg-[#070709] border border-white/[0.12] rounded-[2px] px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#e85d2a] focus:outline-none transition-colors';
-  const labelCls = 'font-mono text-[10px] uppercase tracking-[0.12em] text-zinc-400 font-semibold';
+    'w-full bg-[#070709] border border-white/[0.16] rounded-[3px] px-3 py-2 text-[13.5px] text-zinc-100 placeholder:text-zinc-500 focus:border-[#ff7a45] focus:outline-none transition-colors';
+  const labelCls = 'text-[12px] font-semibold text-zinc-200';
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
