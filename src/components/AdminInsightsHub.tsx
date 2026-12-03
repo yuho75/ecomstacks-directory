@@ -320,7 +320,7 @@ export default function AdminInsightsHub({
       ? [0, 0, revenueStats.mrr * 0.4, revenueStats.mrr * 0.6, revenueStats.mrr * 0.8, revenueStats.mrr]
       : [0, 0, 0, 0, 0, 0, 0, 0];
 
-  // Aggregate Traffic Bar Chart Data (defaults to Pure Human so Card == Graph 100%!)
+  // Aggregate Traffic Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
   const displayedTrafficStats = (() => {
     const rawStats =
       !includeBots && analytics?.dailyStatsHuman && analytics.dailyStatsHuman.length > 0
@@ -330,31 +330,11 @@ export default function AdminInsightsHub({
     if (trafficRange === 7 || trafficRange === 30) {
       return rawStats.slice(-trafficRange);
     }
-    if (trafficRange === 90 || trafficRange === 180) {
-      const itemsToGroup = trafficRange === 180 ? rawStats.slice(-180) : rawStats.slice(-90);
-      const weeklyStats: { date: string; views: number; uniques: number }[] = [];
-      for (let i = 0; i < itemsToGroup.length; i += 7) {
-        const chunk = itemsToGroup.slice(i, i + 7);
-        if (chunk.length === 0) continue;
-        const views = chunk.reduce((sum, item) => sum + item.views, 0);
-        const maxUniques = Math.max(...chunk.map((item) => item.uniques), 0);
-        const uniquesSum = chunk.reduce((sum, item) => sum + item.uniques, 0);
-        const weeklyUniques = Math.max(Math.round(uniquesSum * 0.75), maxUniques);
-        const startDate = chunk[0].date;
-        const endDate = chunk[chunk.length - 1].date;
-        const endLabel = endDate.includes('일') ? endDate.split(' ').pop() || '' : endDate;
-        weeklyStats.push({
-          date: `${startDate}~${endLabel}`,
-          views,
-          uniques: Math.min(weeklyUniques, views),
-        });
-      }
-      return weeklyStats;
-    }
-    const itemsToGroup = trafficRange === 365 ? rawStats.slice(-365) : rawStats;
+
+    // Monthly grouping for 3M, 6M, 1Y, ALL
     const monthlyStatsMap: Record<string, { views: number; uniquesSum: number; maxUniques: number }> = {};
     const monthOrder: string[] = [];
-    itemsToGroup.forEach((item) => {
+    rawStats.forEach((item) => {
       const d = item.rawDate ? new Date(item.rawDate + 9 * 3600 * 1000) : new Date();
       const monthLabel = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
       if (!monthlyStatsMap[monthLabel]) {
@@ -365,7 +345,8 @@ export default function AdminInsightsHub({
       monthlyStatsMap[monthLabel].uniquesSum += item.uniques;
       monthlyStatsMap[monthLabel].maxUniques = Math.max(monthlyStatsMap[monthLabel].maxUniques, item.uniques);
     });
-    return monthOrder.map((month) => {
+
+    const allMonths = monthOrder.map((month) => {
       const data = monthlyStatsMap[month];
       const monthlyUniques = Math.max(Math.round(data.uniquesSum * 0.65), data.maxUniques);
       return {
@@ -374,6 +355,11 @@ export default function AdminInsightsHub({
         uniques: Math.min(monthlyUniques, data.views),
       };
     });
+
+    if (trafficRange === 90) return allMonths.slice(-3);
+    if (trafficRange === 180) return allMonths.slice(-6);
+    if (trafficRange === 365) return allMonths.slice(-12);
+    return allMonths;
   })();
 
   const maxTrafficViews = Math.max(...displayedTrafficStats.map((s) => s.views), 10);
@@ -643,12 +629,16 @@ export default function AdminInsightsHub({
       {/* Middle 2-Column Visualization Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: Monochrome Bar Chart (100% synced to Pure Human by default) */}
-        <div className="lg:col-span-8 bg-[#0e0e11] border border-white/[0.12] rounded-[3px] p-5 flex flex-col justify-between">
+        <div className="lg:col-span-8 bg-[#0e0e11] border border-white/[0.12] rounded-[3px] p-5 flex flex-col justify-between min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <h3 className="text-[13.5px] font-bold uppercase tracking-[0.06em] text-white">
-                  {chartMode === 'traffic' ? '일별 트래픽 추이' : '최근 14일 신규 툴 등록'}
+                  {chartMode === 'traffic'
+                    ? trafficRange === 7 || trafficRange === 30
+                      ? '일별 트래픽 추이'
+                      : '월별 트래픽 추이'
+                    : '최근 14일 신규 툴 등록'}
                 </h3>
                 <div className="inline-flex border border-white/[0.14] rounded-[2px] overflow-hidden">
                   <button
@@ -692,7 +682,9 @@ export default function AdminInsightsHub({
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1 tabular-nums">
                 {chartMode === 'traffic'
-                  ? `기간 합계 조회수 ${periodTrafficViews.toLocaleString()}회 · 일별 방문자 합 ${periodTrafficUniquesSum.toLocaleString()}명`
+                  ? `기간 합계 조회수 ${periodTrafficViews.toLocaleString()}회 · ${
+                      trafficRange === 7 || trafficRange === 30 ? '일별' : '월별'
+                    } 방문자 합 ${periodTrafficUniquesSum.toLocaleString()}명`
                   : `최근 14일 합계 ${periodSubsTotal.toLocaleString()}개 등록`}
               </p>
             </div>
@@ -738,7 +730,7 @@ export default function AdminInsightsHub({
                 const uniquePct = stat.views > 0 ? Math.round((stat.uniques / stat.views) * 100) : 0;
 
                 return (
-                  <div key={idx} className="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                  <div key={idx} className="relative z-10 flex-1 min-w-0 flex flex-col items-center h-full justify-end group">
                     <div className="absolute bottom-full mb-1.5 bg-[#18181d] border border-white/20 text-white text-[11.5px] font-medium rounded-[3px] px-2.5 py-1.5 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30 tabular-nums">
                       <div className="text-[#ff7a45] font-bold">{stat.date}</div>
                       <div>조회수 {stat.views}회 · 방문자 {stat.uniques}명</div>
@@ -782,7 +774,7 @@ export default function AdminInsightsHub({
               {dailySubmissions.map((d, idx) => {
                 const heightPct = d.count > 0 ? Math.max(12, Math.round((d.count / maxDailySub) * 100)) : 2;
                 return (
-                  <div key={idx} className="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                  <div key={idx} className="relative z-10 flex-1 min-w-0 flex flex-col items-center h-full justify-end group">
                     <span className="text-[11px] font-bold text-zinc-200 tabular-nums mb-1 h-4">
                       {d.count > 0 ? d.count : ''}
                     </span>
