@@ -387,12 +387,21 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       const activePremiumSubs = approvedItems.filter(
         (i) => i.tier === 'premium' && i.subscription_status === 'active'
       ).length;
-      const paidStandardCount = [...approvedItems, ...pendingItems].filter(
-        (i) =>
-          (!i.tier || i.tier === 'standard') &&
-          i.paypal_order_id &&
-          !String(i.paypal_order_id).startsWith('free_submission_')
-      ).length;
+      const paidStandardCount = [...approvedItems, ...pendingItems].filter((i) => {
+        if (i.tier && i.tier !== 'standard') return false;
+        const pid = String(i.paypal_order_id || '').trim();
+        if (!pid) return false;
+        // Exclude free/mock/bypass placeholder order IDs so only real PayPal captures count
+        if (
+          pid.startsWith('free_submission_') ||
+          pid.startsWith('mock_order_') ||
+          pid.startsWith('submission_order_') ||
+          pid.startsWith('sub_init_')
+        ) {
+          return false;
+        }
+        return true;
+      }).length;
       const mrr = activeFeaturedSubs * 19 + activePremiumSubs * (149 / 12);
       const arr = mrr * 12;
       const oneTimeRevenue = paidStandardCount * 9.99;
