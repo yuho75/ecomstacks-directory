@@ -204,19 +204,19 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
       <div className="relative bg-[#0c0c0e] w-full max-w-3xl rounded-[3px] shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col border border-white/[0.14]">
         {/* Header */}
-        <div className="px-6 py-4 flex justify-between items-center border-b border-white/[0.09] shrink-0 bg-[#111114]">
+        <div className="px-6 py-4 flex justify-between items-center border-b border-white/[0.12] shrink-0 bg-[#151519]">
           <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-[#e85d2a] text-[20px]">edit_note</span>
+            <span className="material-symbols-outlined text-[#ff7a45] text-[22px]">edit_note</span>
             <div>
-              <h2 className="font-mono text-sm font-bold uppercase tracking-[0.12em] text-white">
+              <h2 className="text-[15px] font-bold uppercase tracking-[0.06em] text-white">
                 EDIT TOOL DETAILS
               </h2>
-              <p className="font-mono text-[10px] text-zinc-500">{item.title} · 수동 편집기</p>
+              <p className="text-[12px] text-zinc-300 mt-0.5">{item.title} · 수동 편집기</p>
             </div>
           </div>
           <button
             type="button"
-            className="text-zinc-500 hover:text-white transition-colors focus:outline-none disabled:opacity-50 cursor-pointer"
+            className="text-zinc-300 hover:text-white transition-colors focus:outline-none disabled:opacity-50 cursor-pointer"
             onClick={onClose}
             disabled={saving}
           >
@@ -225,16 +225,16 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-white/[0.09] bg-[#0c0c0e] overflow-x-auto shrink-0">
+        <div className="flex border-b border-white/[0.12] bg-[#0e0e11] overflow-x-auto shrink-0">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 py-3 px-4 text-center font-mono text-[11px] transition-all flex items-center justify-center gap-1.5 border-b-2 cursor-pointer whitespace-nowrap ${
+              className={`flex-1 py-3 px-4 text-center text-[12.5px] font-semibold transition-all flex items-center justify-center gap-1.5 border-b-2 cursor-pointer whitespace-nowrap ${
                 activeTab === tab.id
-                  ? 'border-[#e85d2a] text-white font-bold bg-white/[0.03]'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.02]'
+                  ? 'border-[#ff7a45] text-white font-bold bg-white/[0.05]'
+                  : 'border-transparent text-zinc-300 hover:text-white hover:bg-white/[0.03]'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
@@ -247,7 +247,7 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
         <form onSubmit={handleFormSubmit} className="flex-grow flex flex-col overflow-hidden">
           <div className="p-6 overflow-y-auto flex-grow space-y-4">
             {error && (
-              <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 px-3 py-2.5 rounded-[2px] font-mono text-xs flex items-center gap-2">
+              <div className="bg-rose-500/15 border border-rose-500/40 text-rose-200 px-3.5 py-2.5 rounded-[3px] text-[13px] font-medium flex items-center gap-2">
                 <span className="material-symbols-outlined text-[16px]">error</span>
                 <span>{error}</span>
               </div>
@@ -317,8 +317,8 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-white/[0.08] space-y-3">
-                  <h4 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#e85d2a] font-bold">
+                <div className="pt-4 border-t border-white/[0.1] space-y-3">
+                  <h4 className="text-[12.5px] uppercase tracking-[0.06em] text-[#ff7a45] font-bold">
                     Category Features (카테고리 상세 특징 2종)
                   </h4>
 
@@ -349,17 +349,17 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
 
             {activeTab === 'features' && (
               <div className="space-y-4">
-                <p className="font-mono text-[11px] text-zinc-400 bg-[#111114] p-3 rounded-[2px] border border-white/[0.08]">
+                <p className="text-[12.5px] text-zinc-200 bg-[#151519] p-3 rounded-[3px] border border-white/[0.12]">
                   상세 페이지의 중간 영역에 배치될 3가지 핵심 기능의 제목과 세부 설명문입니다.
                 </p>
 
                 {[
-                  { num: 1, titleVal: feat1, setTitle: setFeat1, descVal: feat1Desc, setDesc: setFeat1Desc, border: 'border-[#e85d2a]' },
-                  { num: 2, titleVal: feat2, setTitle: setFeat2, descVal: feat2Desc, setDesc: setFeat2Desc, border: 'border-zinc-400' },
-                  { num: 3, titleVal: feat3, setTitle: setFeat3, descVal: feat3Desc, setDesc: setFeat3Desc, border: 'border-zinc-600' },
+                  { num: 1, titleVal: feat1, setTitle: setFeat1, descVal: feat1Desc, setDesc: setFeat1Desc, border: 'border-[#ff7a45]' },
+                  { num: 2, titleVal: feat2, setTitle: setFeat2, descVal: feat2Desc, setDesc: setFeat2Desc, border: 'border-zinc-300' },
+                  { num: 3, titleVal: feat3, setTitle: setFeat3, descVal: feat3Desc, setDesc: setFeat3Desc, border: 'border-zinc-500' },
                 ].map((f) => (
                   <div key={f.num} className={`space-y-2.5 border-l-2 ${f.border} pl-4`}>
-                    <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-200">
+                    <h4 className="text-[12.5px] font-bold uppercase tracking-[0.06em] text-zinc-100">
                       Feature {f.num}
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -378,8 +378,8 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
             )}
 
             {activeTab === 'reviews' && (
-              <div className="p-4 bg-[#111114] rounded-[2px] border border-white/[0.08] space-y-3">
-                <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-200">
+              <div className="p-4 bg-[#151519] rounded-[3px] border border-white/[0.12] space-y-3">
+                <h4 className="text-[12.5px] font-bold uppercase tracking-[0.06em] text-white">
                   Integration Guide &amp; Docs
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -397,10 +397,10 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
           </div>
 
           {/* Footer Controls */}
-          <div className="px-6 py-4 border-t border-white/[0.09] flex justify-end gap-2.5 bg-[#111114] shrink-0">
+          <div className="px-6 py-4 border-t border-white/[0.12] flex justify-end gap-2.5 bg-[#151519] shrink-0">
             <button
               type="button"
-              className="border border-white/[0.14] text-zinc-300 hover:text-white hover:bg-white/[0.05] px-4 py-2 rounded-[2px] font-mono text-[11px] uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+              className="border border-white/[0.2] text-zinc-200 hover:text-white hover:bg-white/[0.08] px-4 py-2 rounded-[3px] text-[12.5px] font-semibold uppercase tracking-wide transition-colors disabled:opacity-50 cursor-pointer"
               onClick={onClose}
               disabled={saving}
             >
@@ -408,7 +408,7 @@ export default function AdminEditModal({ item, secretKey, onClose, onSave }: Adm
             </button>
             <button
               type="submit"
-              className="bg-white text-black hover:bg-zinc-200 active:scale-[0.98] transition-all px-5 py-2 rounded-[2px] font-mono text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="bg-white text-black hover:bg-zinc-200 active:scale-[0.98] transition-all px-5 py-2 rounded-[3px] text-[12.5px] font-bold uppercase tracking-wide flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               disabled={saving || !title || !url || !description || !imageUrl}
             >
               {saving ? (

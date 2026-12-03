@@ -619,12 +619,12 @@ export default function AdminPanel({
       {/* TAB CONTENT */}
       {activeTab === 'pending_reviews' ? (
         pendingReviewsState.length === 0 ? (
-          <div className="text-center py-14 border border-dashed border-white/[0.12] rounded-[3px] bg-[#0c0c0e]">
-            <span className="material-symbols-outlined text-[48px] text-zinc-600 mb-2">rate_review</span>
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-zinc-200">
+          <div className="text-center py-14 border border-dashed border-white/[0.16] rounded-[3px] bg-[#0e0e11]">
+            <span className="material-symbols-outlined text-[48px] text-zinc-400 mb-2">rate_review</span>
+            <h3 className="text-[15px] font-bold uppercase tracking-wider text-white">
               No Pending Reviews
             </h3>
-            <p className="font-mono text-xs text-zinc-500 max-w-sm mx-auto mt-1">
+            <p className="text-[13px] text-zinc-300 max-w-sm mx-auto mt-1">
               승인 대기 중인 사용자 리뷰가 없습니다.
             </p>
           </div>
@@ -633,14 +633,14 @@ export default function AdminPanel({
             {pendingReviewsState.map((review) => (
               <div
                 key={review.id}
-                className="bg-[#0c0c0e] border border-white/[0.09] hover:border-white/20 rounded-[3px] p-5 flex flex-col justify-between transition-colors"
+                className="bg-[#0e0e11] border border-white/[0.12] hover:border-white/25 rounded-[3px] p-5 flex flex-col justify-between transition-colors"
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="font-mono text-[11px] bg-white/[0.05] border border-white/[0.08] px-2 py-0.5 rounded-[2px] text-zinc-400">
+                    <span className="text-[11.5px] font-medium bg-white/[0.08] border border-white/[0.12] px-2.5 py-0.5 rounded-[2px] text-zinc-200">
                       TOOL: {review.item_id.substring(0, 8)}...
                     </span>
-                    <span className="font-mono text-[11px] text-zinc-500">
+                    <span className="text-[12px] text-zinc-300 tabular-nums">
                       {formatDate(review.created_at)}
                     </span>
                   </div>
@@ -649,7 +649,7 @@ export default function AdminPanel({
                       <span
                         key={star}
                         className={`material-symbols-outlined text-[16px] ${
-                          review.rating >= star ? 'text-[#e85d2a]' : 'text-zinc-700'
+                          review.rating >= star ? 'text-[#ff7a45]' : 'text-zinc-600'
                         }`}
                         style={{ fontVariationSettings: review.rating >= star ? "'FILL' 1" : "'FILL' 0" }}
                       >
@@ -657,23 +657,23 @@ export default function AdminPanel({
                       </span>
                     ))}
                   </div>
-                  <p className="text-sm text-zinc-300 italic mb-3 leading-relaxed">
+                  <p className="text-[13.5px] text-zinc-200 italic mb-3 leading-relaxed">
                     &quot;{review.content}&quot;
                   </p>
-                  <p className="font-mono text-xs font-bold text-white mb-4">— {review.author}</p>
+                  <p className="text-[13px] font-bold text-white mb-4">— {review.author}</p>
                 </div>
-                <div className="flex gap-2 mt-auto pt-3 border-t border-white/[0.08]">
+                <div className="flex gap-2 mt-auto pt-3 border-t border-white/[0.1]">
                   <button
                     onClick={() => handleApproveReview(review.id)}
                     disabled={processingId === review.id}
-                    className="flex-1 bg-white text-black hover:bg-zinc-200 py-2 rounded-[2px] font-mono text-xs font-bold uppercase transition-colors disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 bg-white text-black hover:bg-zinc-200 py-2 rounded-[2px] text-[12.5px] font-bold uppercase transition-colors disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">check</span> Approve
                   </button>
                   <button
                     onClick={() => handleRejectReview(review.id)}
                     disabled={processingId === review.id}
-                    className="flex-1 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white py-2 rounded-[2px] font-mono text-xs font-bold uppercase transition-colors disabled:opacity-50 flex items-center justify-center gap-1 border border-rose-500/25 cursor-pointer"
+                    className="flex-1 bg-rose-500/15 text-rose-200 hover:bg-rose-500 hover:text-white py-2 rounded-[2px] text-[12.5px] font-bold uppercase transition-colors disabled:opacity-50 flex items-center justify-center gap-1 border border-rose-500/35 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">close</span> Reject
                   </button>
@@ -684,12 +684,12 @@ export default function AdminPanel({
         )
       ) : activeTab === 'live_reviews' ? (
         liveReviewsState.length === 0 ? (
-          <div className="text-center py-14 border border-dashed border-white/[0.12] rounded-[3px] bg-[#0c0c0e]">
-            <span className="material-symbols-outlined text-[48px] text-zinc-600 mb-2">reviews</span>
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-zinc-200">
+          <div className="text-center py-14 border border-dashed border-white/[0.16] rounded-[3px] bg-[#0e0e11]">
+            <span className="material-symbols-outlined text-[48px] text-zinc-400 mb-2">reviews</span>
+            <h3 className="text-[15px] font-bold uppercase tracking-wider text-white">
               No Live Reviews
             </h3>
-            <p className="font-mono text-xs text-zinc-500 max-w-sm mx-auto mt-1">
+            <p className="text-[13px] text-zinc-300 max-w-sm mx-auto mt-1">
               현재 라이브 중인 리뷰가 없습니다.
             </p>
           </div>
@@ -702,20 +702,20 @@ export default function AdminPanel({
                 return (
                   <div
                     key={review.id}
-                    className="bg-[#0c0c0e] border border-white/[0.09] hover:border-white/20 rounded-[3px] p-4 flex flex-col transition-colors"
+                    className="bg-[#0e0e11] border border-white/[0.12] hover:border-white/25 rounded-[3px] p-4 flex flex-col transition-colors"
                   >
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <h4 className="text-[13px] text-white font-bold">{review.author}</h4>
-                        <p className="font-mono text-[10px] text-zinc-500">
+                        <h4 className="text-[13.5px] text-white font-bold">{review.author}</h4>
+                        <p className="text-[11.5px] text-zinc-400 tabular-nums">
                           {formatDate(review.created_at)}
                         </p>
                       </div>
-                      <div className="flex text-[#e85d2a] gap-[1px]">
+                      <div className="flex text-[#ff7a45] gap-[1px]">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <span
                             key={star}
-                            className="material-symbols-outlined text-[13px]"
+                            className="material-symbols-outlined text-[14px]"
                             style={{
                               fontVariationSettings: star <= review.rating ? "'FILL' 1" : "'FILL' 0",
                             }}
@@ -725,20 +725,20 @@ export default function AdminPanel({
                         ))}
                       </div>
                     </div>
-                    <p className="text-[12px] leading-relaxed text-zinc-400 mb-3 italic flex-1 line-clamp-4">
+                    <p className="text-[12.5px] leading-relaxed text-zinc-200 mb-3 italic flex-1 line-clamp-4">
                       &quot;{review.content}&quot;
                     </p>
 
-                    <div className="font-mono text-[11px] text-zinc-300 mb-3 bg-[#111114] px-2.5 py-1.5 rounded-[2px] flex items-center gap-1.5 border border-white/[0.07]">
-                      <span className="material-symbols-outlined text-[13px] text-[#e85d2a]">build</span>
+                    <div className="text-[12px] font-semibold text-zinc-100 mb-3 bg-[#16161b] px-2.5 py-1.5 rounded-[2px] flex items-center gap-1.5 border border-white/[0.1]">
+                      <span className="material-symbols-outlined text-[14px] text-[#ff7a45]">build</span>
                       <span className="truncate">{toolTitle}</span>
                     </div>
 
-                    <div className="flex mt-auto pt-2.5 border-t border-white/[0.07]">
+                    <div className="flex mt-auto pt-2.5 border-t border-white/[0.1]">
                       <button
                         onClick={() => handleDeleteReview(review.id)}
                         disabled={processingId === review.id}
-                        className="flex-1 bg-white/[0.04] text-zinc-400 hover:bg-rose-500/15 hover:text-rose-400 hover:border-rose-500/30 py-1.5 rounded-[2px] font-mono text-[11px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 border border-white/[0.08] cursor-pointer"
+                        className="flex-1 bg-white/[0.06] text-zinc-200 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-500/40 py-1.5 rounded-[2px] text-[12px] font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-1 border border-white/[0.12] cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[14px]">delete</span> DELETE
                       </button>
@@ -749,9 +749,9 @@ export default function AdminPanel({
             </div>
 
             {totalLiveReviewsPages > 1 && (
-              <div className="flex flex-wrap justify-between items-center bg-[#0c0c0e] border border-white/[0.09] rounded-[3px] px-4 py-3 mt-4 gap-3">
-                <span className="font-mono text-[11px] text-zinc-400 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[15px] text-[#e85d2a]">reviews</span>
+              <div className="flex flex-wrap justify-between items-center bg-[#0e0e11] border border-white/[0.12] rounded-[3px] px-4 py-3 mt-4 gap-3">
+                <span className="text-[12.5px] font-medium text-zinc-200 flex items-center gap-1.5 tabular-nums">
+                  <span className="material-symbols-outlined text-[16px] text-[#ff7a45]">reviews</span>
                   총 {totalLiveReviews}개 중 {(currentPage - 1) * itemsPerPage + 1}~
                   {Math.min(currentPage * itemsPerPage, totalLiveReviews)}개 표시
                 </span>
@@ -765,12 +765,12 @@ export default function AdminPanel({
                       disabled={b.disabled}
                       onClick={b.onClick}
                       title={b.title}
-                      className="w-8 h-8 rounded-[2px] border border-white/[0.12] flex items-center justify-center text-zinc-300 hover:bg-white hover:text-black disabled:opacity-25 transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-[2px] border border-white/[0.16] flex items-center justify-center text-zinc-200 hover:bg-white hover:text-black disabled:opacity-25 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]">{b.icon}</span>
                     </button>
                   ))}
-                  <span className="font-mono text-xs font-bold text-white px-3">
+                  <span className="text-[13px] font-bold text-white px-3 tabular-nums">
                     {currentPage} / {totalLiveReviewsPages}
                   </span>
                   {[
@@ -782,7 +782,7 @@ export default function AdminPanel({
                       disabled={b.disabled}
                       onClick={b.onClick}
                       title={b.title}
-                      className="w-8 h-8 rounded-[2px] border border-white/[0.12] flex items-center justify-center text-zinc-300 hover:bg-white hover:text-black disabled:opacity-25 transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-[2px] border border-white/[0.16] flex items-center justify-center text-zinc-200 hover:bg-white hover:text-black disabled:opacity-25 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]">{b.icon}</span>
                     </button>
@@ -794,20 +794,20 @@ export default function AdminPanel({
         )
       ) : activeTab === 'subscribers' ? (
         subscribers.length === 0 ? (
-          <div className="text-center py-14 border border-dashed border-white/[0.12] rounded-[3px] bg-[#0c0c0e]">
-            <span className="material-symbols-outlined text-[48px] text-zinc-600 mb-2">mail</span>
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-zinc-200">
+          <div className="text-center py-14 border border-dashed border-white/[0.16] rounded-[3px] bg-[#0e0e11]">
+            <span className="material-symbols-outlined text-[48px] text-zinc-400 mb-2">mail</span>
+            <h3 className="text-[15px] font-bold uppercase tracking-wider text-white">
               No Subscribers Yet
             </h3>
-            <p className="font-mono text-xs text-zinc-500 max-w-sm mx-auto mt-1">
+            <p className="text-[13px] text-zinc-300 max-w-sm mx-auto mt-1">
               아직 뉴스레터 구독자가 없습니다.
             </p>
           </div>
         ) : filteredSubscribers.length === 0 ? (
-          <div className="text-center py-14 border border-dashed border-white/[0.12] rounded-[3px] bg-[#0c0c0e]">
-            <span className="material-symbols-outlined text-[48px] text-zinc-600 mb-2">search_off</span>
-            <h3 className="font-mono text-sm font-bold text-zinc-200">일치하는 결과 없음</h3>
-            <p className="font-mono text-xs text-zinc-500 mt-1">
+          <div className="text-center py-14 border border-dashed border-white/[0.16] rounded-[3px] bg-[#0e0e11]">
+            <span className="material-symbols-outlined text-[48px] text-zinc-400 mb-2">search_off</span>
+            <h3 className="text-[15px] font-bold text-white">일치하는 결과 없음</h3>
+            <p className="text-[13px] text-zinc-300 mt-1">
               &quot;{searchTerm}&quot;에 매칭되는 구독자가 없습니다.
             </p>
           </div>
@@ -875,8 +875,8 @@ export default function AdminPanel({
             </div>
 
             {totalSubscribersPages > 1 && (
-              <div className="flex flex-wrap justify-between items-center bg-[#0c0c0e] border border-white/[0.09] rounded-[3px] px-4 py-3 mt-4 gap-3">
-                <span className="font-mono text-[11px] text-zinc-400">
+              <div className="flex flex-wrap justify-between items-center bg-[#0e0e11] border border-white/[0.12] rounded-[3px] px-4 py-3 mt-4 gap-3">
+                <span className="text-[12.5px] font-medium text-zinc-200 tabular-nums">
                   총 {totalSubscribers}명 중 {(currentPage - 1) * itemsPerPage + 1}~
                   {Math.min(currentPage * itemsPerPage, totalSubscribers)}명 표시
                 </span>
@@ -884,17 +884,17 @@ export default function AdminPanel({
                   <button
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                    className="w-8 h-8 rounded-[2px] border border-white/[0.12] flex items-center justify-center text-zinc-300 hover:bg-white hover:text-black disabled:opacity-25 cursor-pointer"
+                    className="w-8 h-8 rounded-[2px] border border-white/[0.16] flex items-center justify-center text-zinc-200 hover:bg-white hover:text-black disabled:opacity-25 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">chevron_left</span>
                   </button>
-                  <span className="font-mono text-xs font-bold text-white px-3">
+                  <span className="text-[13px] font-bold text-white px-3 tabular-nums">
                     {currentPage} / {totalSubscribersPages}
                   </span>
                   <button
                     disabled={currentPage === totalSubscribersPages}
                     onClick={() => setCurrentPage((p) => Math.min(p + 1, totalSubscribersPages))}
-                    className="w-8 h-8 rounded-[2px] border border-white/[0.12] flex items-center justify-center text-zinc-300 hover:bg-white hover:text-black disabled:opacity-25 cursor-pointer"
+                    className="w-8 h-8 rounded-[2px] border border-white/[0.16] flex items-center justify-center text-zinc-200 hover:bg-white hover:text-black disabled:opacity-25 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">chevron_right</span>
                   </button>
@@ -904,18 +904,18 @@ export default function AdminPanel({
           </>
         )
       ) : activeItems.length === 0 ? (
-        <div className="text-center py-14 border border-dashed border-white/[0.12] rounded-[3px] bg-[#0c0c0e]">
-          <span className="material-symbols-outlined text-[48px] text-zinc-600 mb-2">
+        <div className="text-center py-14 border border-dashed border-white/[0.16] rounded-[3px] bg-[#0e0e11]">
+          <span className="material-symbols-outlined text-[48px] text-zinc-400 mb-2">
             {activeTab === 'pending' ? 'verified_user' : activeTab === 'approved' ? 'grid_view' : 'delete_sweep'}
           </span>
-          <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-zinc-200">
+          <h3 className="text-[15px] font-bold uppercase tracking-wider text-white">
             {activeTab === 'pending'
               ? 'Queue is Empty'
               : activeTab === 'approved'
                 ? 'No Live Tools'
                 : 'No Rejected Tools'}
           </h3>
-          <p className="font-mono text-xs text-zinc-500 max-w-sm mx-auto mt-1">
+          <p className="text-[13px] text-zinc-300 max-w-sm mx-auto mt-1">
             {activeTab === 'pending'
               ? '승인 대기 중인 신규 툴이 없습니다.'
               : activeTab === 'approved'
@@ -924,10 +924,10 @@ export default function AdminPanel({
           </p>
         </div>
       ) : filteredActiveItems.length === 0 ? (
-        <div className="text-center py-14 border border-dashed border-white/[0.12] rounded-[3px] bg-[#0c0c0e]">
-          <span className="material-symbols-outlined text-[48px] text-zinc-600 mb-2">search_off</span>
-          <h3 className="font-mono text-sm font-bold text-zinc-200">일치하는 결과 없음</h3>
-          <p className="font-mono text-xs text-zinc-500 mt-1">
+        <div className="text-center py-14 border border-dashed border-white/[0.16] rounded-[3px] bg-[#0e0e11]">
+          <span className="material-symbols-outlined text-[48px] text-zinc-400 mb-2">search_off</span>
+          <h3 className="text-[15px] font-bold text-white">일치하는 결과 없음</h3>
+          <p className="text-[13px] text-zinc-300 mt-1">
             &quot;{searchTerm}&quot; 조건에 매칭되는 도구를 찾을 수 없습니다.
           </p>
         </div>
@@ -1373,12 +1373,12 @@ export default function AdminPanel({
                 return (
                   <div
                     key={item.id}
-                    className={`bg-[#0c0c0e] border border-white/[0.09] hover:border-white/20 rounded-[3px] p-4 flex flex-col sm:flex-row gap-4 items-center justify-between transition-all ${
+                    className={`bg-[#0e0e11] border border-white/[0.12] hover:border-white/25 rounded-[3px] p-4 flex flex-col sm:flex-row gap-4 items-center justify-between transition-all ${
                       isProcessing ? 'opacity-50' : ''
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row items-center gap-3.5 flex-1 min-w-0 w-full">
-                      <div className="w-20 h-12 bg-[#111114] border border-white/[0.1] rounded-[2px] overflow-hidden shrink-0">
+                      <div className="w-20 h-12 bg-[#16161b] border border-white/[0.14] rounded-[2px] overflow-hidden shrink-0">
                         <img
                           src={getOptimizedCloudinaryUrl(item.image_url)}
                           alt={item.title}
@@ -1390,27 +1390,27 @@ export default function AdminPanel({
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                           <h3 className="font-bold text-[15px] text-white truncate">{item.title}</h3>
                           <span
-                            className={`px-2 py-0.5 rounded-[2px] font-mono text-[10px] border ${getCategoryBadgeClass(
+                            className={`px-2 py-0.5 rounded-[2px] text-[11px] font-semibold border ${getCategoryBadgeClass(
                               item.category
                             )}`}
                           >
                             {getCategoryShortLabel(item.category)}
                           </span>
                         </div>
-                        <p className="text-[12.5px] text-zinc-400 truncate mt-0.5">
+                        <p className="text-[13px] text-zinc-300 truncate mt-0.5">
                           &quot;{item.description}&quot;
                         </p>
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 font-mono text-[11px] text-zinc-500 mt-1.5">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-[12px] text-zinc-300 mt-1.5">
                           <a
                             href={item.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hover:text-[#e85d2a] truncate max-w-[200px]"
+                            className="hover:text-[#ff7a45] truncate max-w-[200px]"
                           >
                             {item.url.replace(/^https?:\/\//, '')}
                           </a>
-                          <span className="truncate max-w-[180px]">{item.email}</span>
-                          <span>{formatDate(item.created_at)}</span>
+                          <span className="truncate max-w-[180px] text-zinc-400">{item.email}</span>
+                          <span className="text-zinc-400 tabular-nums">{formatDate(item.created_at)}</span>
                         </div>
                       </div>
                     </div>
@@ -1419,7 +1419,7 @@ export default function AdminPanel({
                       <button
                         disabled={isProcessing}
                         onClick={() => setEditingItem(item)}
-                        className="bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-zinc-200 rounded-[2px] font-mono text-xs px-3 py-1.5 cursor-pointer"
+                        className="bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.16] text-zinc-100 rounded-[2px] text-[12.5px] font-semibold px-3 py-1.5 cursor-pointer"
                       >
                         수정
                       </button>
@@ -1428,14 +1428,14 @@ export default function AdminPanel({
                           <button
                             disabled={isProcessing}
                             onClick={() => handleApprove(item.id)}
-                            className="bg-white hover:bg-zinc-200 text-black font-bold rounded-[2px] font-mono text-xs px-3 py-1.5 cursor-pointer"
+                            className="bg-white hover:bg-zinc-200 text-black font-bold rounded-[2px] text-[12.5px] px-3 py-1.5 cursor-pointer"
                           >
                             {isProcessing ? 'AI 작성중...' : '승인'}
                           </button>
                           <button
                             disabled={isProcessing}
                             onClick={() => handleReject(item.id)}
-                            className="bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30 rounded-[2px] font-mono text-xs px-3 py-1.5 cursor-pointer"
+                            className="bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/40 rounded-[2px] text-[12.5px] font-semibold px-3 py-1.5 cursor-pointer"
                           >
                             거절
                           </button>
@@ -1444,7 +1444,7 @@ export default function AdminPanel({
                         <button
                           disabled={isProcessing}
                           onClick={() => handleReject(item.id)}
-                          className="bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/25 rounded-[2px] font-mono text-xs px-3 py-1.5 cursor-pointer"
+                          className="bg-rose-500/15 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/35 rounded-[2px] text-[12.5px] font-semibold px-3 py-1.5 cursor-pointer"
                         >
                           숨김
                         </button>
@@ -1452,7 +1452,7 @@ export default function AdminPanel({
                         <button
                           disabled={isProcessing}
                           onClick={() => handleApprove(item.id)}
-                          className="bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-[2px] font-mono text-xs px-3 py-1.5 cursor-pointer"
+                          className="bg-emerald-400 hover:bg-emerald-300 text-black font-bold rounded-[2px] text-[12.5px] px-3 py-1.5 cursor-pointer"
                         >
                           복구
                         </button>

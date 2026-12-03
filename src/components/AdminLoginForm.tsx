@@ -48,37 +48,37 @@ export default function AdminLoginForm() {
 
   return (
     <div className="flex items-center justify-center min-h-[calc(100vh-180px)] px-4">
-      <div className="w-full max-w-md bg-[#0c0c0e] border border-white/[0.1] rounded-[3px] shadow-2xl p-8">
-        <div className="mb-8 border-b border-white/[0.08] pb-6">
-          <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#e85d2a] mb-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#e85d2a]" />
+      <div className="w-full max-w-md bg-[#101014] border border-white/[0.16] rounded-[4px] shadow-2xl p-8">
+        <div className="mb-7 border-b border-white/[0.12] pb-6">
+          <div className="inline-flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#ff7a45] mb-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#ff7a45]" />
             RESTRICTED CONSOLE ACCESS
           </div>
           <h2
-            className="text-2xl font-extrabold text-white tracking-tight"
+            className="text-[26px] font-extrabold text-white tracking-tight"
             style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
           >
             Control Room Login
           </h2>
-          <p className="font-mono text-[11px] text-zinc-500 mt-1.5">
+          <p className="text-[13.5px] text-zinc-300 mt-1.5">
             Authenticate to manage EcomStacks Directory
           </p>
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-300 rounded-[2px] p-3 mb-5 font-mono text-xs">
-            <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5 text-rose-400">error</span>
+          <div className="flex items-start gap-2 bg-rose-500/15 border border-rose-500/40 text-rose-200 rounded-[3px] p-3 mb-5 text-[13px] font-medium">
+            <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5 text-rose-300">error</span>
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="username" className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="username" className="text-[12.5px] font-semibold tracking-wide text-zinc-200">
               Admin Username
             </label>
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined absolute left-3 text-[18px] text-zinc-500">person</span>
+              <span className="material-symbols-outlined absolute left-3.5 text-[19px] text-zinc-400">person</span>
               <input
                 id="username"
                 type="text"
@@ -87,17 +87,17 @@ export default function AdminLoginForm() {
                 placeholder="Enter username"
                 required
                 disabled={loading}
-                className="w-full pl-10 pr-3 py-2.5 bg-[#070709] border border-white/[0.12] rounded-[2px] text-white font-mono text-sm placeholder:text-zinc-600 focus:border-[#e85d2a] focus:outline-none transition-colors"
+                className="w-full pl-11 pr-3.5 py-2.5 bg-[#09090c] border border-white/[0.18] rounded-[3px] text-white text-[14px] placeholder:text-zinc-400 focus:border-[#ff7a45] focus:outline-none transition-colors"
               />
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="password" className="text-[12.5px] font-semibold tracking-wide text-zinc-200">
               Password
             </label>
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined absolute left-3 text-[18px] text-zinc-500">lock</span>
+              <span className="material-symbols-outlined absolute left-3.5 text-[19px] text-zinc-400">lock</span>
               <input
                 id="password"
                 type="password"
@@ -106,7 +106,7 @@ export default function AdminLoginForm() {
                 placeholder="Enter password"
                 required
                 disabled={loading}
-                className="w-full pl-10 pr-3 py-2.5 bg-[#070709] border border-white/[0.12] rounded-[2px] text-white font-mono text-sm placeholder:text-zinc-600 focus:border-[#e85d2a] focus:outline-none transition-colors"
+                className="w-full pl-11 pr-3.5 py-2.5 bg-[#09090c] border border-white/[0.18] rounded-[3px] text-white text-[14px] placeholder:text-zinc-400 focus:border-[#ff7a45] focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -114,7 +114,7 @@ export default function AdminLoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-white text-black hover:bg-zinc-200 py-3 rounded-[2px] font-mono text-xs font-bold uppercase tracking-[0.14em] transition-all active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed mt-2 cursor-pointer"
+            className="w-full bg-white text-black hover:bg-zinc-200 py-3 rounded-[3px] text-[13.5px] font-bold uppercase tracking-[0.08em] transition-all active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed mt-2 cursor-pointer"
           >
             {loading ? (
               <>
@@ -122,12 +122,12 @@ export default function AdminLoginForm() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
-                <span>VERIFYING...</span>
+                <span>Verifying...</span>
               </>
             ) : (
               <>
-                <span>ACCESS CONTROL ROOM</span>
-                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                <span>Access Control Room</span>
+                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </>
             )}
           </button>
