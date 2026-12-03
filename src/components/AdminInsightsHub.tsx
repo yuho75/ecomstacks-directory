@@ -503,28 +503,26 @@ export default function AdminInsightsHub({
           </div>
         </div>
 
-        {/* Card 3: Pure Human Visitors (30d + All-Time Cumulative) */}
+        {/* Card 3: Total Cumulative Pure Human Visitors + Today */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-zinc-200">
-              방문자 (최근 30일)
+              누적 방문자
             </span>
-            <span className="text-[11.5px] font-semibold text-zinc-200 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
-              누적 {allTimeHumanUniques.toLocaleString()}명
+            <span className="text-[11px] font-medium text-zinc-300 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px]">
+              봇 제외
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
-                  {humanVsBot.humanUniques30d.toLocaleString()}
+                  {allTimeHumanUniques.toLocaleString()}
                 </span>
                 <span className="text-sm font-medium text-zinc-300">명</span>
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
-                오늘 <strong className="text-emerald-400">{humanVsBot.todayHumanUniques}명</strong>
-                <span className="text-zinc-500 mx-1.5">·</span>
-                봇 제외 순수 사람
+                오늘 <strong className="text-emerald-400">+{humanVsBot.todayHumanUniques.toLocaleString()}명</strong>
               </p>
             </div>
             <MiniSparkline
@@ -534,28 +532,26 @@ export default function AdminInsightsHub({
           </div>
         </div>
 
-        {/* Card 4: Pure Human Pageviews (30d + All-Time Cumulative + Outbound Clicks) */}
+        {/* Card 4: Total Cumulative Pure Human Pageviews + Today */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-zinc-200">
-              조회수 (최근 30일)
+              누적 조회수
             </span>
-            <span className="text-[11.5px] font-semibold text-zinc-200 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
-              누적 {allTimeHumanViews.toLocaleString()}회
+            <span className="text-[11.5px] font-semibold text-[#ff8b5e] bg-[#e85d2a]/15 border border-[#e85d2a]/30 px-2 py-0.5 rounded-[2px] tabular-nums">
+              외부 클릭 {totalWebsiteClicks.toLocaleString()}회
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
-                  {humanVsBot.humanViews30d.toLocaleString()}
+                  {allTimeHumanViews.toLocaleString()}
                 </span>
                 <span className="text-sm font-medium text-zinc-300">회</span>
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
-                오늘 <strong className="text-emerald-400">{humanVsBot.todayHumanViews}회</strong>
-                <span className="text-zinc-500 mx-1.5">·</span>
-                외부 클릭 누적 <strong className="text-[#ff8b5e]">{totalWebsiteClicks.toLocaleString()}회</strong>
+                오늘 <strong className="text-emerald-400">+{humanVsBot.todayHumanViews.toLocaleString()}회</strong>
               </p>
             </div>
             <MiniSparkline values={dailyHumanViews14d} id="humans-views" />
