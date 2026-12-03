@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { approveItem, rejectItem, updateItemAdmin, approveReview, rejectReview, deleteReview } from '@/app/actions';
 import { getOptimizedCloudinaryUrl, formatDate } from '@/lib/utils';
 import AdminEditModal from '@/components/AdminEditModal';
+import AdminInsightsHub, { AdminInsightsData, HealthCheckResult } from '@/components/AdminInsightsHub';
 
 interface Item {
   id: string;
@@ -68,6 +69,7 @@ interface AdminPanelProps {
   } | null;
   subscribers?: Subscriber[];
   itemClickStats?: Record<string, { cardViews: number; websiteClicks: number }>;
+  insights?: AdminInsightsData | null;
 }
 
 export default function AdminPanel({ 
@@ -78,6 +80,7 @@ export default function AdminPanel({
   initialLiveReviews = [],
   secretKey = null,
   analytics = null,
+  insights = null,
   subscribers = [],
   itemClickStats = {}
 }: AdminPanelProps) {
@@ -91,6 +94,7 @@ export default function AdminPanel({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
+  const [healthResults, setHealthResults] = useState<Record<string, HealthCheckResult>>({});
 
   // Search, Filter, Sort, View & Pagination States
   const [searchTerm, setSearchTerm] = useState('');
@@ -718,6 +722,16 @@ export default function AdminPanel({
             </div>
           )}
         </div>
+      )}
+
+      {/* Executive Insights Hub (Early Bird, MRR, Human vs Bot, Referrers, CTR Top 10, Category/Trends, Health & Bounces) */}
+      {insights && (
+        <AdminInsightsHub
+          insights={insights}
+          secretKey={secretKey}
+          healthResults={healthResults}
+          onHealthResultsChange={setHealthResults}
+        />
       )}
 
       {/* Search, Filter & View Controls Bar */}
@@ -1365,6 +1379,8 @@ export default function AdminPanel({
                       const revCount = reviewCountMap[item.id] || 0;
                       const aiReady = hasFullAiContent(item);
                       const cleanDomain = item.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+                      const siteHealth = healthResults[item.id];
+                      const emailBounceEvent = insights?.bouncedEmails?.[(item.email || '').toLowerCase().trim()];
 
                       return (
                         <tr
@@ -1399,6 +1415,22 @@ export default function AdminPanel({
                                   >
                                     {item.title}
                                   </a>
+                                  {siteHealth?.status === 'down' && (
+                                    <span
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 shrink-0"
+                                      title={siteHealth.error || '접속 불가'}
+                                    >
+                                      접속불가
+                                    </span>
+                                  )}
+                                  {siteHealth?.hasBadge && (
+                                    <span
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 shrink-0"
+                                      title="홈페이지에 EcomStacks 공식 배지/역백링크 설치 확인됨"
+                                    >
+                                      배지 🏅
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
                                   <a
@@ -1537,13 +1569,25 @@ export default function AdminPanel({
                           </td>
 
                           {/* 6. Submitter Email */}
-                          <td className="py-2.5 px-3 max-w-[165px]">
-                            <span
-                              className="block truncate text-[12px] text-neutral-500"
-                              title={item.email}
-                            >
-                              {item.email}
-                            </span>
+                          <td className="py-2.5 px-3 max-w-[180px]">
+                            <div className="flex items-center gap-1">
+                              <span
+                                className={`block truncate text-[12px] ${
+                                  emailBounceEvent ? 'text-rose-600 font-semibold' : 'text-neutral-500'
+                                }`}
+                                title={emailBounceEvent ? `${item.email} (Resend: ${emailBounceEvent})` : item.email}
+                              >
+                                {item.email}
+                              </span>
+                              {emailBounceEvent && (
+                                <span
+                                  className="inline-flex items-center px-1 py-0.5 rounded text-[9px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 shrink-0 uppercase"
+                                  title={`이메일 발송 반송/차단됨 (${emailBounceEvent})`}
+                                >
+                                  반송
+                                </span>
+                              )}
+                            </div>
                           </td>
 
                           {/* 7. Created Date */}
