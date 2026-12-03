@@ -442,9 +442,11 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         }))
         .sort((a, b) => b.count - a.count);
 
-      // Last 14 days new tool submissions trend
+      // Last 14 days new tool submissions + daily human/googlebot sparkline series
       const allSubmittedItems = [...pendingItems, ...approvedItems, ...rejectedItems];
       const dailySubmissions: { date: string; count: number }[] = [];
+      const dailyHumanViews14d: number[] = [];
+      const dailyGooglebotViews14d: number[] = [];
       for (let i = 13; i >= 0; i--) {
         const d = new Date();
         d.setDate(d.getDate() - i);
@@ -460,7 +462,24 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           date: `${start.getMonth() + 1}/${start.getDate()}`,
           count,
         });
+
+        let dayHuman = 0;
+        let dayGooglebot = 0;
+        for (const v of rawRecentViews) {
+          const vd = new Date(v.created_at);
+          if (vd >= start && vd <= end) {
+            const ua = (v.user_agent || '').trim();
+            const isBot = !ua || botRegex.test(ua);
+            if (!isBot) dayHuman++;
+            else if (/googlebot|googleother/i.test(ua)) dayGooglebot++;
+          }
+        }
+        dailyHumanViews14d.push(dayHuman);
+        dailyGooglebotViews14d.push(dayGooglebot);
       }
+
+      const totalCardViews = Object.values(itemClickStats).reduce((s, x) => s + (x.cardViews || 0), 0);
+      const totalWebsiteClicks = Object.values(itemClickStats).reduce((s, x) => s + (x.websiteClicks || 0), 0);
 
       // Fetch recent Resend bounced/suppressed emails (fast 3s timeout, silent failover)
       const bouncedEmails: Record<string, string> = {};
@@ -525,6 +544,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         topPerformingTools,
         categoryBreakdown,
         dailySubmissions,
+        dailyHumanViews14d,
+        dailyGooglebotViews14d,
+        totalCardViews,
+        totalWebsiteClicks,
         bouncedEmails,
       };
     } catch (err) {
@@ -533,49 +556,69 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   }
 
   return (
-    <div className="bg-surface-container-low min-h-screen flex flex-col justify-between">
-      {/* Admin TopNavBar */}
-      <header className="sticky top-0 z-50 w-full bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant shadow-sm shrink-0">
-        <div className="max-w-container-max w-full mx-auto px-gutter h-20 flex justify-between items-center">
-          <div className="flex items-center gap-base">
+    <div
+      className="bg-[#070709] text-zinc-100 min-h-screen flex flex-col justify-between selection:bg-[#e85d2a]/30 selection:text-white"
+      style={{
+        backgroundImage:
+          'linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px)',
+        backgroundSize: '48px 48px',
+      }}
+    >
+      {/* Admin TopNavBar (Obsidian Console Style) */}
+      <header className="sticky top-0 z-50 w-full bg-[#070709]/90 backdrop-blur-md border-b border-white/[0.09] shrink-0">
+        <div className="max-w-container-max w-full mx-auto px-gutter h-16 flex justify-between items-center gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <form action={logoutAndRedirectToHome} className="inline flex items-center">
-              <button 
-                type="submit" 
-                className="flex items-center gap-xs font-bold text-on-surface hover:text-primary transition-colors bg-transparent border-none p-0 cursor-pointer align-middle select-none text-left group"
+              <button
+                type="submit"
+                className="flex items-center gap-2.5 font-bold text-white hover:text-[#e85d2a] transition-colors bg-transparent border-none p-0 cursor-pointer align-middle select-none text-left group"
               >
-                <div className="relative w-8 h-8 flex items-center justify-center bg-black rounded-md shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 shadow-sm">
-                  <svg className="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 3L21 7.5L12 12L3 7.5L12 3Z" fill="currentColor" fillOpacity="0.2" />
+                <div className="relative w-7 h-7 flex items-center justify-center bg-white text-black rounded-[3px] shrink-0 transition-transform duration-200 group-hover:scale-105">
+                  <svg className="w-3.5 h-3.5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 3L21 7.5L12 12L3 7.5L12 3Z" fill="currentColor" fillOpacity="0.18" />
                     <path d="M3 12L12 16.5L21 12" />
                     <path d="M3 16.5L12 21L21 16.5" />
                   </svg>
                 </div>
-                <span 
-                  className="text-[22px] font-extrabold tracking-[-0.045em] text-on-surface select-none" 
+                <span
+                  className="text-[18px] font-extrabold tracking-[-0.03em] text-white select-none flex items-center gap-2"
                   style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
                 >
-                  Ecom<span className="text-on-surface-variant">Stacks</span>
-                  <span className="text-body-sm font-normal text-on-surface-variant group-hover:text-primary ml-1.5 align-middle select-none">Control Room</span>
+                  <span>Ecom<span className="text-zinc-500">Stacks</span></span>
+                  <span className="hidden sm:inline-block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400 border-l border-white/15 pl-2 group-hover:text-[#e85d2a]">
+                    CONSOLE
+                  </span>
                 </span>
               </button>
             </form>
-            <span className="bg-primary/10 text-primary px-sm py-xs rounded-full font-label-sm text-[11px] uppercase tracking-wider font-semibold border border-primary/20">
-              System Admin
+
+            <span className="hidden md:inline-flex items-center gap-1.5 bg-[#e85d2a]/10 text-[#e85d2a] px-2 py-0.5 rounded-[2px] font-mono text-[10px] uppercase tracking-[0.14em] font-semibold border border-[#e85d2a]/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#e85d2a] animate-pulse" />
+              SYSTEM ADMIN
             </span>
-            <span className="bg-on-surface/5 text-on-surface-variant px-sm py-xs rounded-full font-label-sm text-[11px] uppercase tracking-wider font-semibold border border-outline-variant/30 flex items-center gap-1 select-none">
-              <span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/60"></span>
-              Since 2026-05-25
+            <span className="hidden lg:inline-flex items-center gap-1.5 bg-white/[0.03] text-zinc-500 px-2 py-0.5 rounded-[2px] font-mono text-[10px] uppercase tracking-[0.12em] border border-white/[0.08] select-none">
+              SINCE 2026-05-25
             </span>
           </div>
-          <div className="flex items-center gap-md">
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 border border-white/[0.12] bg-white/[0.02] hover:bg-white/[0.07] text-zinc-300 hover:text-white px-3 py-1.5 rounded-[3px] font-mono text-[11px] uppercase tracking-[0.1em] transition-colors"
+            >
+              <span>LIVE SITE</span>
+              <span className="material-symbols-outlined text-[13px]">north_east</span>
+            </Link>
             {isAuthenticated && (
               <form action={logoutAdmin}>
-                <button 
+                <button
                   type="submit"
-                  className="bg-error/10 border border-error/20 text-error hover:bg-error hover:text-on-error px-md py-sm rounded-lg font-label-md text-label-md transition-all active:scale-95 duration-100 flex items-center gap-xs"
+                  className="border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white px-3 py-1.5 rounded-[3px] font-mono text-[11px] uppercase tracking-[0.1em] font-semibold transition-all cursor-pointer flex items-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-[18px]">logout</span>
-                  Logout
+                  <span className="material-symbols-outlined text-[14px]">logout</span>
+                  <span>LOGOUT</span>
                 </button>
               </form>
             )}
@@ -584,52 +627,41 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       </header>
 
       {/* Admin Panel Workspace */}
-      <main className="max-w-container-max w-full mx-auto px-gutter py-xl flex-grow">
+      <main className="max-w-container-max w-full mx-auto px-gutter py-8 flex-grow">
         {!isAuthenticated ? (
           <AdminLoginForm />
         ) : (
-          <>
-
-            {/* Dynamic reactive approval flow */}
-            <AdminPanel 
-              initialPending={pendingItems} 
-              initialApproved={approvedItems} 
-              initialRejected={rejectedItems} 
-              initialPendingReviews={pendingReviews}
-              initialLiveReviews={liveReviews}
-              analytics={analyticsData}
-              insights={insightsData}
-              subscribers={subscriberList}
-              itemClickStats={itemClickStats}
-              secretKey={secretKey}
-            />
-          </>
+          <AdminPanel
+            initialPending={pendingItems}
+            initialApproved={approvedItems}
+            initialRejected={rejectedItems}
+            initialPendingReviews={pendingReviews}
+            initialLiveReviews={liveReviews}
+            analytics={analyticsData}
+            insights={insightsData}
+            subscribers={subscriberList}
+            itemClickStats={itemClickStats}
+            secretKey={secretKey}
+          />
         )}
       </main>
 
       {/* Admin Footer */}
-      <footer className="w-full bg-[#09090b] border-t border-neutral-800 shrink-0 text-neutral-400">
-        <div className="max-w-container-max w-full mx-auto px-gutter py-sm flex flex-col md:flex-row justify-between items-center gap-base">
-          <div className="flex flex-col items-center md:items-start gap-xs">
-            <div className="flex items-center gap-xs">
-              <div className="relative w-6 h-6 flex items-center justify-center bg-black rounded shrink-0">
-                <svg className="w-2.5 h-2.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 3L21 7.5L12 12L3 7.5L12 3Z" fill="currentColor" fillOpacity="0.2" />
-                  <path d="M3 12L12 16.5L21 12" />
-                  <path d="M3 16.5L12 21L21 16.5" />
-                </svg>
-              </div>
-              <span 
-                className="text-[18px] font-extrabold tracking-[-0.045em] text-white select-none" 
-                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-              >
-                Ecom<span className="text-neutral-400">Stacks</span>
-                <span className="text-[12px] font-normal text-neutral-400 ml-1.5 align-middle select-none">Administration Dashboard</span>
-              </span>
-            </div>
-            <p className="font-body-sm text-[12px] text-neutral-400">Secure session active. Changes trigger global edge revalidations.</p>
+      <footer className="w-full bg-[#070709] border-t border-white/[0.08] shrink-0 text-zinc-500">
+        <div className="max-w-container-max w-full mx-auto px-gutter py-5 flex flex-col md:flex-row justify-between items-center gap-3">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              SESSION ACTIVE
+            </span>
+            <span className="text-white/15">|</span>
+            <p className="font-mono text-[11px] text-zinc-500">
+              EcomStacks Control Room · Global Edge Revalidation Enabled
+            </p>
           </div>
-          <p className="font-body-sm text-[12px] text-neutral-400">© {new Date().getFullYear()} EcomStacks. All Rights Reserved.</p>
+          <p className="font-mono text-[11px] text-zinc-600">
+            © {new Date().getFullYear()} ECOMSTACKS DIRECTORY
+          </p>
         </div>
       </footer>
     </div>

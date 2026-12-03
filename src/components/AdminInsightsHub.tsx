@@ -54,23 +54,193 @@ export interface AdminInsightsData {
     date: string;
     count: number;
   }[];
+  dailyHumanViews14d?: number[];
+  dailyGooglebotViews14d?: number[];
+  totalCardViews?: number;
+  totalWebsiteClicks?: number;
   bouncedEmails: Record<string, string>;
+}
+
+export interface AdminAnalyticsSummary {
+  totalViews: number;
+  totalUniques: number;
+  todayViews: number;
+  todayUniques: number;
+  dailyStats: { date: string; rawDate?: number; views: number; uniques: number }[];
+  topPages: { path: string; count: number }[];
+  topUserAgents?: { agent: string; count: number }[];
 }
 
 interface AdminInsightsHubProps {
   insights: AdminInsightsData;
+  analytics?: AdminAnalyticsSummary | null;
   secretKey?: string | null;
   healthResults: Record<string, HealthCheckResult>;
   onHealthResultsChange: (results: Record<string, HealthCheckResult>) => void;
 }
 
+/** Crisp RouteMux-style burnt-orange SVG sparkline with vertical fade fill */
+function MiniSparkline({
+  values,
+  id,
+  accent = '#e85d2a',
+}: {
+  values: number[];
+  id: string;
+  accent?: string;
+}) {
+  const safeValues =
+    values && values.length >= 2 ? values : [0, 0, 0, 0, 0, 0, 0, 0];
+  const width = 140;
+  const height = 42;
+  const padY = 4;
+  const max = Math.max(...safeValues, 1);
+  const min = Math.min(...safeValues, 0);
+  const range = Math.max(max - min, 1);
+  const allZero = safeValues.every((v) => v === 0);
+
+  const points = safeValues.map((v, i) => {
+    const x = (i / (safeValues.length - 1)) * width;
+    const y = allZero
+      ? height - 6
+      : height - padY - ((v - min) / range) * (height - padY * 2);
+    return { x, y };
+  });
+
+  const linePath = points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .join(' ');
+  const areaPath = `${linePath} L${width},${height} L0,${height} Z`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-[120px] sm:w-[136px] h-[40px] shrink-0 overflow-visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={accent} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={accent} stopOpacity="0.0" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#spark-${id})`} />
+      <path
+        d={linePath}
+        fill="none"
+        stroke={accent}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Monochrome + ember ring chart matching RouteMux CALL DISTRIBUTION */
+function CategoryDonut({
+  categories,
+  total,
+}: {
+  categories: { category: string; count: number; percent: number }[];
+  total: number;
+}) {
+  const palette = ['#f4f4f5', '#a1a1aa', '#71717a', '#e85d2a', '#3f3f46'];
+  const radius = 44;
+  const circumference = 2 * Math.PI * radius;
+
+  let cumulative = 0;
+  const segments = categories.map((cat, idx) => {
+    const fraction = total > 0 ? cat.count / total : 0;
+    const length = fraction * circumference;
+    const offset = -cumulative;
+    cumulative += length;
+    return {
+      ...cat,
+      color: palette[idx % palette.length],
+      dashArray: `${Math.max(length - 2, 0)} ${circumference}`,
+      dashOffset: offset,
+    };
+  });
+
+  const shortName = (name: string) => {
+    const n = name.toLowerCase();
+    if (n.includes('visual')) return 'Visual & Design';
+    if (n.includes('automation')) return 'Automation';
+    if (n.includes('store')) return 'Store Opt.';
+    if (n.includes('copywriting') || n.includes('marketing')) return 'Marketing';
+    return name;
+  };
+
+  return (
+    <div className="flex items-center justify-between gap-5 pt-2">
+      <div className="relative w-[124px] h-[124px] shrink-0">
+        <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            stroke="#1c1c21"
+            strokeWidth="15"
+          />
+          {segments.map((seg) => (
+            <circle
+              key={seg.category}
+              cx="60"
+              cy="60"
+              r={radius}
+              fill="none"
+              stroke={seg.color}
+              strokeWidth="15"
+              strokeDasharray={seg.dashArray}
+              strokeDashoffset={seg.dashOffset}
+              className="transition-all duration-500"
+            />
+          ))}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-mono font-bold text-white tabular-nums leading-none">
+            {total}
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500 mt-1">
+            TOOLS
+          </span>
+        </div>
+      </div>
+
+      <div className="flex-1 min-w-0 space-y-2.5">
+        {segments.map((seg) => (
+          <div key={seg.category} className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="w-2 h-2 rounded-[1px] shrink-0"
+                style={{ backgroundColor: seg.color }}
+              />
+              <span className="font-mono text-[11px] text-zinc-300 truncate">
+                {shortName(seg.category)}
+              </span>
+            </div>
+            <span className="font-mono text-[11px] text-zinc-500 tabular-nums shrink-0">
+              {seg.count} <span className="text-zinc-600">({seg.percent}%)</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminInsightsHub({
   insights,
+  analytics = null,
   secretKey = null,
   healthResults,
   onHealthResultsChange,
 }: AdminInsightsHubProps) {
-  const [activeSubTab, setActiveSubTab] = useState<'traffic' | 'growth' | 'health'>('traffic');
+  const [chartMode, setChartMode] = useState<'traffic' | 'submissions'>('traffic');
+  const [trafficRange, setTrafficRange] = useState<7 | 30 | 90 | 180 | 365 | 'all'>(7);
+  const [activeRankTab, setActiveRankTab] = useState<'tools' | 'referrers' | 'agents' | 'health'>('tools');
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
@@ -82,6 +252,10 @@ export default function AdminInsightsHub({
     topPerformingTools,
     categoryBreakdown,
     dailySubmissions,
+    dailyHumanViews14d = [],
+    dailyGooglebotViews14d = [],
+    totalCardViews = 0,
+    totalWebsiteClicks = 0,
     bouncedEmails,
   } = insights;
 
@@ -110,7 +284,7 @@ export default function AdminInsightsHub({
       if (!res.ok) throw new Error(data.error || 'Health scan failed');
       onHealthResultsChange(data.results || {});
       setLastCheckedAt(data.checkedAt || new Date().toISOString());
-      setActiveSubTab('health');
+      setActiveRankTab('health');
     } catch (err: any) {
       setScanError(err.message || '점검 중 오류가 발생했습니다.');
     } finally {
@@ -118,494 +292,828 @@ export default function AdminInsightsHub({
     }
   };
 
-  const maxDailySub = Math.max(...dailySubmissions.map((d) => d.count), 1);
+  // Build sparkline series
+  const totalViewsSpark = (analytics?.dailyStats || []).slice(-14).map((d) => d.views);
+  const submissionsSpark = dailySubmissions.map((d) => d.count);
+  const cumulativeEarlyBirdSpark = (() => {
+    const subSum = submissionsSpark.reduce((a, b) => a + b, 0);
+    let running = Math.max(0, revenueStats.totalApproved - subSum);
+    return submissionsSpark.map((c) => {
+      running += c;
+      return running;
+    });
+  })();
+  const revenueSpark =
+    revenueStats.mrr > 0
+      ? [0, 0, revenueStats.mrr * 0.4, revenueStats.mrr * 0.6, revenueStats.mrr * 0.8, revenueStats.mrr]
+      : [0, 0, 0, 0, 0, 0, 0, 0];
 
-  const getCategoryBarColor = (cat: string) => {
-    const c = cat.toLowerCase();
-    if (c.includes('visual')) return 'bg-rose-500';
-    if (c.includes('automation')) return 'bg-sky-500';
-    if (c.includes('store')) return 'bg-emerald-500';
-    if (c.includes('copywriting') || c.includes('marketing')) return 'bg-amber-500';
-    return 'bg-neutral-500';
-  };
+  // Aggregate Traffic Bar Chart Data
+  const displayedTrafficStats = (() => {
+    const rawStats = analytics?.dailyStats || [];
+    if (trafficRange === 7 || trafficRange === 30) {
+      return rawStats.slice(-trafficRange);
+    }
+    if (trafficRange === 90 || trafficRange === 180) {
+      const itemsToGroup = trafficRange === 180 ? rawStats.slice(-180) : rawStats.slice(-90);
+      const weeklyStats: { date: string; views: number; uniques: number }[] = [];
+      for (let i = 0; i < itemsToGroup.length; i += 7) {
+        const chunk = itemsToGroup.slice(i, i + 7);
+        if (chunk.length === 0) continue;
+        const views = chunk.reduce((sum, item) => sum + item.views, 0);
+        const maxUniques = Math.max(...chunk.map((item) => item.uniques), 0);
+        const uniquesSum = chunk.reduce((sum, item) => sum + item.uniques, 0);
+        const weeklyUniques = Math.max(Math.round(uniquesSum * 0.75), maxUniques);
+        const startDate = chunk[0].date;
+        const endDate = chunk[chunk.length - 1].date;
+        const endLabel = endDate.includes('일') ? endDate.split(' ').pop() || '' : endDate;
+        weeklyStats.push({
+          date: `${startDate}~${endLabel}`,
+          views,
+          uniques: Math.min(weeklyUniques, views),
+        });
+      }
+      return weeklyStats;
+    }
+    const itemsToGroup = trafficRange === 365 ? rawStats.slice(-365) : rawStats;
+    const monthlyStatsMap: Record<string, { views: number; uniquesSum: number; maxUniques: number }> = {};
+    const monthOrder: string[] = [];
+    itemsToGroup.forEach((item) => {
+      const d = item.rawDate ? new Date(item.rawDate) : new Date();
+      const monthLabel = `${d.getMonth() + 1}월`;
+      if (!monthlyStatsMap[monthLabel]) {
+        monthlyStatsMap[monthLabel] = { views: 0, uniquesSum: 0, maxUniques: 0 };
+        monthOrder.push(monthLabel);
+      }
+      monthlyStatsMap[monthLabel].views += item.views;
+      monthlyStatsMap[monthLabel].uniquesSum += item.uniques;
+      monthlyStatsMap[monthLabel].maxUniques = Math.max(monthlyStatsMap[monthLabel].maxUniques, item.uniques);
+    });
+    return monthOrder.map((month) => {
+      const data = monthlyStatsMap[month];
+      const monthlyUniques = Math.max(Math.round(data.uniquesSum * 0.65), data.maxUniques);
+      return {
+        date: month,
+        views: data.views,
+        uniques: Math.min(monthlyUniques, data.views),
+      };
+    });
+  })();
+
+  const maxTrafficViews = Math.max(...displayedTrafficStats.map((s) => s.views), 10);
+  const maxDailySub = Math.max(...dailySubmissions.map((d) => d.count), 1);
+  const periodTrafficTotal = displayedTrafficStats.reduce((s, d) => s + d.views, 0);
+  const periodSubsTotal = dailySubmissions.reduce((s, d) => s + d.count, 0);
+
+  const maxToolMetric = Math.max(
+    ...topPerformingTools.map((t) => Math.max(t.websiteClicks, t.cardViews)),
+    1
+  );
+  const maxRefCount = Math.max(...topReferrers.map((r) => r.count), 1);
+  const topAgents = analytics?.topUserAgents || [];
+  const maxAgentCount = Math.max(...topAgents.map((a) => a.count), 1);
+
+  const rankBarShades = [
+    '#ffffff',
+    '#e4e4e7',
+    '#d4d4d8',
+    '#a1a1aa',
+    '#8b8b95',
+    '#71717a',
+    '#5c5c66',
+    '#52525b',
+    '#46464f',
+    '#3f3f46',
+  ];
 
   return (
-    <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-md md:p-lg mb-lg shadow-sm space-y-md">
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm pb-sm border-b border-outline-variant/50">
-        <div>
-          <h2
-            className="text-lg font-extrabold text-on-surface flex items-center gap-xs"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-          >
-            <span className="material-symbols-outlined text-primary text-[22px]">insights</span>
-            비즈니스 인텔리전스 &amp; 운영 점검 (Executive Hub)
+    <section className="space-y-4 mb-6">
+      {/* Top Console Command Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.09]">
+        <div className="flex items-center gap-3">
+          <h2 className="font-mono text-[15px] font-bold tracking-[0.18em] uppercase text-white">
+            OVERVIEW
           </h2>
-          <p className="text-[12px] text-on-surface-variant mt-0.5">
-            수익(MRR), 얼리버드 유료화 진행률, 순수 인간 vs 구글봇 분리, 유입 경로, 사이트 건강·배지·메일 반송 통합 모니터
-          </p>
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-[2px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            LIVE TELEMETRY
+          </span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRunHealthScan}
-          disabled={scanning}
-          className="inline-flex items-center justify-center gap-1.5 bg-on-surface text-surface hover:opacity-90 disabled:opacity-50 px-4 py-2 rounded-lg text-[12px] font-bold transition-all active:scale-95 shadow-sm cursor-pointer shrink-0"
-        >
-          {scanning ? (
-            <>
-              <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              <span>전체 사이트 점검 중...</span>
-            </>
-          ) : (
-            <>
-              <span className="material-symbols-outlined text-[16px]">health_and_safety</span>
-              <span>전체 사이트 접속 &amp; 배지 점검</span>
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRunHealthScan}
+            disabled={scanning}
+            className="inline-flex items-center justify-center gap-1.5 bg-white text-black hover:bg-zinc-200 disabled:opacity-50 px-3.5 py-2 rounded-[2px] font-mono text-[11px] font-bold uppercase tracking-[0.1em] transition-all active:scale-[0.98] cursor-pointer shrink-0"
+          >
+            {scanning ? (
+              <>
+                <svg className="animate-spin h-3.5 w-3.5 text-black" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                <span>SCANNING SITES...</span>
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[15px]">health_and_safety</span>
+                <span>전체 사이트 접속 &amp; 배지 점검</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {scanError && (
-        <div className="bg-error/10 border border-error/20 text-error text-xs font-semibold px-3 py-2 rounded-lg">
+        <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 font-mono text-xs px-3 py-2 rounded-[2px]">
           {scanError}
         </div>
       )}
 
-      {/* Top 4 Executive KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-sm">
-        {/* Card 1: Early Bird Countdown */}
-        <div className="bg-surface-container-low/50 border border-outline-variant/80 rounded-xl p-md flex flex-col justify-between">
+      {/* 6-Cell Hairline KPI Sparkline Grid (RouteMux Exact Architecture) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[1px] bg-white/[0.09] border border-white/[0.09] rounded-[3px] overflow-hidden">
+        {/* Cell 1: Early Bird Countdown (Hero Ember Orange) */}
+        <div className="bg-[#0c0c0e] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
-              Early Bird → $9.99 유료화
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+              EARLY BIRD → $9.99 유료화
             </span>
-            <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            <span className="font-mono text-[10px] text-[#e85d2a] bg-[#e85d2a]/10 border border-[#e85d2a]/25 px-1.5 py-0.5 rounded-[2px]">
               {progressPct}%
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold text-on-surface tabular-nums">
-              {revenueStats.totalApproved}
-            </span>
-            <span className="text-xs font-bold text-neutral-400">/ {revenueStats.earlyBirdLimit} 툴</span>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-3xl font-bold text-[#e85d2a] tabular-nums tracking-tight">
+                  {revenueStats.totalApproved}
+                </span>
+                <span className="font-mono text-xs text-zinc-500">/ {revenueStats.earlyBirdLimit}</span>
+              </div>
+              <p className="font-mono text-[11px] text-emerald-400 mt-1.5">
+                {revenueStats.earlyBirdRemaining > 0
+                  ? `${revenueStats.earlyBirdRemaining}자리 남음`
+                  : '100개 돌파 · 유료화 활성'}
+                <span className="text-zinc-600 ml-1">자동 전환</span>
+              </p>
+            </div>
+            <MiniSparkline values={cumulativeEarlyBirdSpark} id="earlybird" />
           </div>
-          <div className="w-full h-2 bg-neutral-200 rounded-full overflow-hidden mt-2">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-500 to-primary rounded-full transition-all duration-500"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-          <p className="text-[11px] text-neutral-500 mt-1.5 font-medium">
-            {revenueStats.earlyBirdRemaining > 0
-              ? `자동 유료화까지 ${revenueStats.earlyBirdRemaining}자리 남음`
-              : '🎉 100개 돌파 · Standard $9.99 자동 유료화 활성'}
-          </p>
         </div>
 
-        {/* Card 2: MRR & Subscriptions */}
-        <div className="bg-surface-container-low/50 border border-outline-variant/80 rounded-xl p-md flex flex-col justify-between">
+        {/* Cell 2: MRR & Revenue */}
+        <div className="bg-[#0c0c0e] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
               월 반복 수익 (MRR)
             </span>
-            <span className="material-symbols-outlined text-[16px] text-primary">payments</span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-on-surface tabular-nums">
-              ${revenueStats.mrr.toFixed(0)}
-            </span>
-            <span className="text-xs font-bold text-neutral-500">/ mo</span>
-            <span className="text-[11px] font-semibold text-primary ml-auto">
+            <span className="font-mono text-[10px] text-zinc-400">
               ARR ${revenueStats.arr.toFixed(0)}
             </span>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-            <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded">
-              Featured 구독 {revenueStats.activeFeaturedSubs}
-            </span>
-            <span className="bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
-              Premium 연간 {revenueStats.activePremiumSubs}
-            </span>
-          </div>
-          <p className="text-[11px] text-neutral-500 mt-1.5">
-            단건 매출: ${revenueStats.oneTimeRevenue.toFixed(2)} ({revenueStats.paidStandardCount}건)
-          </p>
-        </div>
-
-        {/* Card 3: Human vs Bot Traffic (30d) */}
-        <div className="bg-surface-container-low/50 border border-outline-variant/80 rounded-xl p-md flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
-              순수 사람 vs 구글봇 (30일)
-            </span>
-            <span className="material-symbols-outlined text-[16px] text-emerald-600">person_check</span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-3">
+          <div className="flex items-end justify-between gap-3">
             <div>
-              <span className="text-2xl font-extrabold text-emerald-700 tabular-nums">
-                {humanVsBot.humanUniques30d.toLocaleString()}
-              </span>
-              <span className="text-[11px] text-neutral-500 ml-1 font-semibold">순수 방문자</span>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-3xl font-bold text-white tabular-nums tracking-tight">
+                  ${revenueStats.mrr.toFixed(0)}
+                </span>
+                <span className="font-mono text-xs text-zinc-500">/mo</span>
+              </div>
+              <p className="font-mono text-[11px] text-zinc-400 mt-1.5">
+                구독 {revenueStats.activeFeaturedSubs + revenueStats.activePremiumSubs}건
+                <span className="text-zinc-600 mx-1.5">·</span>
+                단건 ${revenueStats.oneTimeRevenue.toFixed(2)} ({revenueStats.paidStandardCount}건)
+              </p>
             </div>
-            <div className="ml-auto text-right">
-              <span className="text-sm font-extrabold text-sky-700 tabular-nums">
-                {humanVsBot.googlebotViews30d.toLocaleString()}
-              </span>
-              <span className="block text-[10px] text-neutral-400">Googlebot</span>
-            </div>
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-neutral-500 pt-1.5 border-t border-outline-variant/40">
-            <span>오늘 사람: <strong className="text-emerald-700">{humanVsBot.todayHumanUniques}명</strong> ({humanVsBot.todayHumanViews}뷰)</span>
-            <span>오늘 구글봇: <strong className="text-sky-700">{humanVsBot.todayGooglebotViews}</strong></span>
+            <MiniSparkline values={revenueSpark} id="mrr" />
           </div>
         </div>
 
-        {/* Card 4: Health, Badges & Bounces Summary */}
-        <div className="bg-surface-container-low/50 border border-outline-variant/80 rounded-xl p-md flex flex-col justify-between">
+        {/* Cell 3: Pure Human Visitors (30d) */}
+        <div className="bg-[#0c0c0e] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+              순수 사람 방문자 (30D)
+            </span>
+            <span className="font-mono text-[10px] text-zinc-500">
+              {humanVsBot.humanViews30d.toLocaleString()} views
+            </span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-3xl font-bold text-white tabular-nums tracking-tight">
+                  {humanVsBot.humanUniques30d.toLocaleString()}
+                </span>
+                <span className="font-mono text-xs text-zinc-500">명</span>
+              </div>
+              <p className="font-mono text-[11px] text-emerald-400 mt-1.5">
+                오늘 +{humanVsBot.todayHumanUniques}명
+                <span className="text-zinc-500 ml-1.5">({humanVsBot.todayHumanViews}뷰)</span>
+              </p>
+            </div>
+            <MiniSparkline values={dailyHumanViews14d} id="humans" />
+          </div>
+        </div>
+
+        {/* Cell 4: Googlebot Crawls (30d) */}
+        <div className="bg-[#0c0c0e] p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+              GOOGLEBOT 크롤링 (30D)
+            </span>
+            <span className="font-mono text-[10px] text-zinc-500">
+              전체 봇 {humanVsBot.botViews30d.toLocaleString()}
+            </span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-3xl font-bold text-white tabular-nums tracking-tight">
+                  {humanVsBot.googlebotViews30d.toLocaleString()}
+                </span>
+                <span className="font-mono text-xs text-zinc-500">hits</span>
+              </div>
+              <p className="font-mono text-[11px] text-zinc-400 mt-1.5">
+                오늘 <span className="text-sky-400 font-semibold">{humanVsBot.todayGooglebotViews}회</span>
+                <span className="text-zinc-600 ml-1.5">SEO 인덱싱</span>
+              </p>
+            </div>
+            <MiniSparkline values={dailyGooglebotViews14d} id="googlebot" />
+          </div>
+        </div>
+
+        {/* Cell 5: Total Pageviews & Outbound Clicks */}
+        <div className="bg-[#0c0c0e] p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+              누적 페이지뷰 &amp; 클릭
+            </span>
+            <span className="font-mono text-[10px] text-zinc-500">
+              오늘 {analytics?.todayViews?.toLocaleString() ?? 0}뷰
+            </span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-3xl font-bold text-white tabular-nums tracking-tight">
+                  {(analytics?.totalViews || 0).toLocaleString()}
+                </span>
+                <span className="font-mono text-xs text-zinc-500">PV</span>
+              </div>
+              <p className="font-mono text-[11px] text-zinc-400 mt-1.5">
+                카드조회 <span className="text-zinc-200">{totalCardViews.toLocaleString()}</span>
+                <span className="text-zinc-600 mx-1.5">·</span>
+                방문 <span className="text-emerald-400">{totalWebsiteClicks.toLocaleString()}</span>
+              </p>
+            </div>
+            <MiniSparkline values={totalViewsSpark} id="pageviews" />
+          </div>
+        </div>
+
+        {/* Cell 6: Site Health, Badges & Bounces */}
+        <div className="bg-[#0c0c0e] p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
               품질 · 배지 · 메일 반송
             </span>
-            <span className="material-symbols-outlined text-[16px] text-amber-600">verified</span>
+            <button
+              type="button"
+              onClick={() => setActiveRankTab('health')}
+              className="font-mono text-[10px] text-zinc-400 hover:text-white underline underline-offset-2 cursor-pointer"
+            >
+              상세보기
+            </button>
           </div>
-          <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
-            <div className="bg-white border border-outline-variant/60 rounded-lg py-1.5">
-              <span className={`block text-base font-extrabold tabular-nums ${downSites.length > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="bg-[#111114] border border-white/[0.07] rounded-[2px] py-2 text-center">
+              <span
+                className={`block font-mono text-lg font-bold tabular-nums ${
+                  downSites.length > 0 ? 'text-rose-400' : 'text-emerald-400'
+                }`}
+              >
                 {healthList.length > 0 ? downSites.length : '—'}
               </span>
-              <span className="text-[10px] font-bold text-neutral-500">접속불가</span>
+              <span className="font-mono text-[9.5px] text-zinc-500">접속불가</span>
             </div>
-            <div className="bg-white border border-outline-variant/60 rounded-lg py-1.5">
-              <span className="block text-base font-extrabold tabular-nums text-amber-600">
+            <div className="bg-[#111114] border border-white/[0.07] rounded-[2px] py-2 text-center">
+              <span className="block font-mono text-lg font-bold tabular-nums text-amber-400">
                 {healthList.length > 0 ? badgeSites.length : '—'}
               </span>
-              <span className="text-[10px] font-bold text-neutral-500">배지 🏅</span>
+              <span className="font-mono text-[9.5px] text-zinc-500">배지</span>
             </div>
-            <div className="bg-white border border-outline-variant/60 rounded-lg py-1.5">
-              <span className={`block text-base font-extrabold tabular-nums ${bouncedEntries.length > 0 ? 'text-rose-600' : 'text-neutral-500'}`}>
+            <div className="bg-[#111114] border border-white/[0.07] rounded-[2px] py-2 text-center">
+              <span
+                className={`block font-mono text-lg font-bold tabular-nums ${
+                  bouncedEntries.length > 0 ? 'text-[#e85d2a]' : 'text-zinc-400'
+                }`}
+              >
                 {bouncedEntries.length}
               </span>
-              <span className="text-[10px] font-bold text-neutral-500">메일반송</span>
+              <span className="font-mono text-[9.5px] text-zinc-500">메일반송</span>
             </div>
           </div>
-          <p className="text-[10.5px] text-neutral-400 mt-1.5 truncate">
+          <p className="font-mono text-[10px] text-zinc-500 truncate">
             {lastCheckedAt
               ? `최근 점검: 정상 ${okSites.length} · 방화벽 ${protectedSites.length}`
-              : '우측 상단 버튼으로 75개 사이트 즉시 점검'}
+              : '우측 상단 버튼으로 전체 사이트 즉시 점검'}
           </p>
         </div>
       </div>
 
-      {/* Sub-Tabs Selector */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('traffic')}
-          className={`px-3 py-1.5 rounded-lg text-[12px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-            activeSubTab === 'traffic'
-              ? 'bg-primary text-white shadow-sm'
-              : 'bg-surface-container-low text-neutral-600 hover:bg-surface-container'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[15px]">public</span>
-          유입 경로 &amp; 인기 툴 TOP 10
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('growth')}
-          className={`px-3 py-1.5 rounded-lg text-[12px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-            activeSubTab === 'growth'
-              ? 'bg-primary text-white shadow-sm'
-              : 'bg-surface-container-low text-neutral-600 hover:bg-surface-container'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[15px]">donut_small</span>
-          카테고리 분포 &amp; 신규 등록 추이
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('health')}
-          className={`px-3 py-1.5 rounded-lg text-[12px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-            activeSubTab === 'health'
-              ? 'bg-primary text-white shadow-sm'
-              : 'bg-surface-container-low text-neutral-600 hover:bg-surface-container'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[15px]">shield</span>
-          사이트 점검 · 배지 · 메일 반송
-          {(downSites.length > 0 || bouncedEntries.length > 0) && (
-            <span className="bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">
-              {downSites.length + bouncedEntries.length}
-            </span>
-          )}
-        </button>
-      </div>
+      {/* Middle 2-Column Visualization Row (RouteMux Bar Chart + Donut Chart) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left: Monochrome White Bar Chart */}
+        <div className="lg:col-span-8 bg-[#0c0c0e] border border-white/[0.09] rounded-[3px] p-5 flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h3 className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-zinc-100">
+                  {chartMode === 'traffic' ? 'TRAFFIC TREND' : 'SUBMISSION TREND (14D)'}
+                </h3>
+                <div className="inline-flex border border-white/[0.1] rounded-[2px] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setChartMode('traffic')}
+                    className={`px-2 py-0.5 font-mono text-[10px] cursor-pointer transition-colors ${
+                      chartMode === 'traffic'
+                        ? 'bg-white text-black font-bold'
+                        : 'bg-transparent text-zinc-500 hover:text-zinc-200'
+                    }`}
+                  >
+                    트래픽
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChartMode('submissions')}
+                    className={`px-2 py-0.5 font-mono text-[10px] cursor-pointer transition-colors ${
+                      chartMode === 'submissions'
+                        ? 'bg-white text-black font-bold'
+                        : 'bg-transparent text-zinc-500 hover:text-zinc-200'
+                    }`}
+                  >
+                    신규등록
+                  </button>
+                </div>
+              </div>
+              <p className="font-mono text-[11px] text-zinc-500 mt-1">
+                {chartMode === 'traffic'
+                  ? `Total ${periodTrafficTotal.toLocaleString()} views`
+                  : `Total ${periodSubsTotal.toLocaleString()} new tools (14d)`}
+              </p>
+            </div>
 
-      {/* Tab 1: Top Referrers & Top Performing Tools (CTR) */}
-      {activeSubTab === 'traffic' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-md animate-in fade-in duration-200">
-          {/* Top Referrers */}
-          <div className="border border-outline-variant/70 rounded-xl p-md bg-white">
-            <h3 className="text-[13.5px] font-extrabold text-on-surface mb-2 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[17px] text-primary">travel_explore</span>
-              유입 경로 순위 (Top Referrers · 최근 30일 순수 사람)
-            </h3>
-            {topReferrers.length === 0 ? (
-              <p className="text-xs text-neutral-400 py-6 text-center">아직 수집된 유입 경로 데이터가 없습니다.</p>
-            ) : (
-              <div className="overflow-x-auto max-h-[260px] overflow-y-auto">
-                <table className="w-full text-left text-[12px] border-collapse">
-                  <thead>
-                    <tr className="border-b border-outline-variant/60 text-[11px] text-neutral-500">
-                      <th className="py-1.5 pr-2 font-bold">유입 도메인 / 출처</th>
-                      <th className="py-1.5 px-2 font-bold text-center">유형</th>
-                      <th className="py-1.5 pl-2 font-bold text-right">방문수</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant/30">
-                    {topReferrers.map((ref, idx) => (
-                      <tr key={idx} className="hover:bg-surface-container-low/50">
-                        <td className="py-2 pr-2 font-semibold text-on-surface truncate max-w-[220px]" title={ref.source}>
-                          {ref.source}
-                        </td>
-                        <td className="py-2 px-2 text-center">
-                          <span
-                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                              ref.isExternal
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-neutral-100 text-neutral-500'
-                            }`}
-                          >
-                            {ref.isExternal ? '외부 유입' : '직접/기타'}
-                          </span>
-                        </td>
-                        <td className="py-2 pl-2 text-right font-bold tabular-nums text-on-surface">
-                          {ref.count.toLocaleString()}회
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {chartMode === 'traffic' && (
+              <div className="inline-flex items-center border border-white/[0.1] bg-[#070709] p-0.5 rounded-[2px] shrink-0 overflow-x-auto">
+                {([
+                  { label: '7D', val: 7 },
+                  { label: '30D', val: 30 },
+                  { label: '3M', val: 90 },
+                  { label: '6M', val: 180 },
+                  { label: '1Y', val: 365 },
+                  { label: 'ALL', val: 'all' },
+                ] as const).map(({ label, val }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setTrafficRange(val)}
+                    className={`px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider rounded-[2px] transition-colors cursor-pointer ${
+                      trafficRange === val
+                        ? 'bg-white text-black'
+                        : 'text-zinc-500 hover:text-zinc-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* Top 10 Performing Tools by Clicks & CTR */}
-          <div className="border border-outline-variant/70 rounded-xl p-md bg-white">
-            <h3 className="text-[13.5px] font-extrabold text-on-surface mb-2 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[17px] text-emerald-600">trending_up</span>
-              인기 툴 TOP 10 &amp; 클릭 전환율 (업셀링 타깃 후보)
-            </h3>
-            {topPerformingTools.length === 0 ? (
-              <p className="text-xs text-neutral-400 py-6 text-center">아직 클릭 데이터가 충분하지 않습니다.</p>
-            ) : (
-              <div className="overflow-x-auto max-h-[260px] overflow-y-auto">
-                <table className="w-full text-left text-[12px] border-collapse">
-                  <thead>
-                    <tr className="border-b border-outline-variant/60 text-[11px] text-neutral-500">
-                      <th className="py-1.5 pr-2 font-bold">툴</th>
-                      <th className="py-1.5 px-2 font-bold text-right">조회</th>
-                      <th className="py-1.5 px-2 font-bold text-right">방문</th>
-                      <th className="py-1.5 pl-2 font-bold text-right">CTR</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant/30 tabular-nums">
-                    {topPerformingTools.map((tool) => (
-                      <tr key={tool.id} className="hover:bg-surface-container-low/50">
-                        <td className="py-2 pr-2 font-semibold text-on-surface truncate max-w-[180px]">
-                          <a
-                            href={`/items/${tool.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hover:text-primary hover:underline"
-                          >
-                            {tool.title}
-                          </a>
-                          {tool.tier === 'featured' && (
-                            <span className="ml-1.5 text-[9.5px] bg-primary/10 text-primary px-1 py-0.5 rounded font-bold">
-                              F
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2 px-2 text-right text-indigo-700 font-bold">
-                          {tool.cardViews.toLocaleString()}
-                        </td>
-                        <td className="py-2 px-2 text-right text-emerald-700 font-bold">
-                          {tool.websiteClicks.toLocaleString()}
-                        </td>
-                        <td className="py-2 pl-2 text-right font-extrabold text-on-surface">
-                          {tool.ctr.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {/* Chart Canvas with Dashed Horizontal Gridlines */}
+          {chartMode === 'traffic' ? (
+            <div className="relative h-48 pt-6 pb-1 flex items-end gap-1 border-b border-white/[0.1]">
+              {/* Subtle Dashed Guide Lines */}
+              <div className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between">
+                <div className="border-t border-dashed border-white/[0.08]" />
+                <div className="border-t border-dashed border-white/[0.08]" />
+                <div className="border-t border-dashed border-white/[0.08]" />
               </div>
-            )}
-          </div>
-        </div>
-      )}
 
-      {/* Tab 2: Category Distribution & Daily Submissions Trend */}
-      {activeSubTab === 'growth' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-md animate-in fade-in duration-200">
-          {/* Category Breakdown */}
-          <div className="border border-outline-variant/70 rounded-xl p-md bg-white space-y-3">
-            <h3 className="text-[13.5px] font-extrabold text-on-surface flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[17px] text-rose-500">category</span>
-              승인 툴 카테고리 분포 ({revenueStats.totalApproved}개)
-            </h3>
-            <div className="space-y-3">
-              {categoryBreakdown.map((c) => (
-                <div key={c.category}>
-                  <div className="flex justify-between text-[12px] font-bold mb-1">
-                    <span className="text-on-surface">{c.category}</span>
-                    <span className="text-neutral-500 tabular-nums">
-                      {c.count}개 ({c.percent}%)
+              {displayedTrafficStats.map((stat, idx) => {
+                const viewHeight = stat.views > 0 ? Math.max((stat.views / maxTrafficViews) * 100, 6) : 0;
+                const uniquePct = stat.views > 0 ? Math.round((stat.uniques / stat.views) * 100) : 0;
+
+                return (
+                  <div key={idx} className="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                    {/* Hover Tooltip */}
+                    <div className="absolute bottom-full mb-1.5 bg-[#18181b] border border-white/15 text-zinc-100 font-mono text-[10px] rounded-[2px] px-2 py-1 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
+                      <div className="text-[#e85d2a] font-bold">{stat.date}</div>
+                      <div>PV: {stat.views} · UV: {stat.uniques}</div>
+                    </div>
+
+                    <div className="w-full flex justify-center items-end flex-1 px-[1px]">
+                      {stat.views > 0 ? (
+                        <div
+                          className="w-full max-w-[44px] bg-zinc-100 group-hover:bg-white transition-all relative overflow-hidden"
+                          style={{ height: `${viewHeight}%` }}
+                        >
+                          <div
+                            className="absolute bottom-0 inset-x-0 bg-[#e85d2a]/85"
+                            style={{ height: `${uniquePct}%` }}
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full max-w-[44px] h-[2px] bg-white/[0.07]" />
+                      )}
+                    </div>
+
+                    <span className="font-mono text-[9px] text-zinc-500 mt-1.5 truncate max-w-full h-3.5 leading-none">
+                      {trafficRange === 30
+                        ? idx % 5 === 0
+                          ? stat.date.replace('월 ', '/').replace('일', '')
+                          : '\u00a0'
+                        : stat.date.replace('월 ', '/').replace('일', '')}
                     </span>
                   </div>
-                  <div className="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${getCategoryBarColor(c.category)}`}
-                      style={{ width: `${c.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
-          </div>
+          ) : (
+            <div className="relative h-48 pt-6 pb-1 flex items-end gap-1.5 border-b border-white/[0.1]">
+              <div className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between">
+                <div className="border-t border-dashed border-white/[0.08]" />
+                <div className="border-t border-dashed border-white/[0.08]" />
+                <div className="border-t border-dashed border-white/[0.08]" />
+              </div>
 
-          {/* Last 14 Days New Tool Submissions */}
-          <div className="border border-outline-variant/70 rounded-xl p-md bg-white flex flex-col justify-between">
-            <h3 className="text-[13.5px] font-extrabold text-on-surface mb-3 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[17px] text-sky-600">calendar_month</span>
-              최근 14일 신규 툴 등록 추이
-            </h3>
-            <div className="flex items-end gap-1.5 h-36 pt-4">
               {dailySubmissions.map((d, idx) => {
-                const heightPct = d.count > 0 ? Math.max(14, Math.round((d.count / maxDailySub) * 100)) : 4;
+                const heightPct = d.count > 0 ? Math.max(12, Math.round((d.count / maxDailySub) * 100)) : 2;
                 return (
-                  <div key={idx} className="flex-1 flex flex-col items-center gap-1 h-full justify-end group">
-                    <span className="text-[10px] font-bold text-on-surface tabular-nums">
+                  <div key={idx} className="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
+                    <span className="font-mono text-[10px] text-zinc-300 tabular-nums mb-1 h-3">
                       {d.count > 0 ? d.count : ''}
                     </span>
-                    <div
-                      className={`w-full rounded-t-md transition-all ${
-                        d.count > 0 ? 'bg-primary group-hover:brightness-110' : 'bg-neutral-200'
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                      title={`${d.date}: ${d.count}개 등록`}
-                    />
-                    <span className="text-[9.5px] text-neutral-400 font-medium truncate max-w-full">
+                    <div className="w-full flex justify-center items-end flex-1">
+                      <div
+                        className={`w-full max-w-[36px] transition-all ${
+                          d.count > 0 ? 'bg-zinc-100 group-hover:bg-[#e85d2a]' : 'bg-white/[0.07]'
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                        title={`${d.date}: ${d.count}개 등록`}
+                      />
+                    </div>
+                    <span className="font-mono text-[9px] text-zinc-500 mt-1.5 truncate max-w-full">
                       {d.date}
                     </span>
                   </div>
                 );
               })}
             </div>
+          )}
+
+          {chartMode === 'traffic' && (
+            <div className="flex items-center justify-end gap-4 mt-2.5 font-mono text-[10px] text-zinc-500">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-zinc-100 inline-block" />
+                PAGEVIEWS
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-[#e85d2a] inline-block" />
+                UNIQUE VISITORS
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Category Distribution Donut Ring Chart */}
+        <div className="lg:col-span-4 bg-[#0c0c0e] border border-white/[0.09] rounded-[3px] p-5 flex flex-col justify-between">
+          <div>
+            <h3 className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-zinc-100">
+              CATEGORY DISTRIBUTION
+            </h3>
+            <p className="font-mono text-[11px] text-zinc-500 mt-1">
+              Total {revenueStats.totalApproved} approved listings
+            </p>
+          </div>
+          <CategoryDonut
+            categories={categoryBreakdown}
+            total={revenueStats.totalApproved}
+          />
+          <div className="pt-3 mt-3 border-t border-white/[0.07] flex items-center justify-between font-mono text-[10px] text-zinc-500">
+            <span>FEATURED SLOTS: {revenueStats.featuredTotalSlots}</span>
+            <span>PREMIUM: {revenueStats.premiumTotalSlots}</span>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Tab 3: Site Health, Badge Detection & Resend Bounces */}
-      {activeSubTab === 'health' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-md animate-in fade-in duration-200">
-          {/* Broken Links */}
-          <div className="border border-outline-variant/70 rounded-xl p-md bg-white">
-            <h3 className="text-[13px] font-extrabold text-rose-600 mb-2 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[17px]">link_off</span>
-              접속 불가 사이트 ({downSites.length})
+      {/* Bottom Panel: RouteMux CALL RANKING Style Monochrome Bars + Health Inspector */}
+      <div className="bg-[#0c0c0e] border border-white/[0.09] rounded-[3px] p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-white/[0.08]">
+          <div>
+            <h3 className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-zinc-100">
+              {activeRankTab === 'tools' && 'TOOL RANKING & CTR (TOP 10)'}
+              {activeRankTab === 'referrers' && 'TOP REFERRERS (30D HUMAN)'}
+              {activeRankTab === 'agents' && 'VISITOR DEVICES & USER-AGENTS'}
+              {activeRankTab === 'health' && 'SITE HEALTH · BADGES · RESEND BOUNCES'}
             </h3>
-            {healthList.length === 0 ? (
-              <p className="text-xs text-neutral-400 py-4">
-                상단 <strong>[전체 사이트 접속 &amp; 배지 점검]</strong> 버튼을 누르면 즉시 검사합니다.
-              </p>
-            ) : downSites.length === 0 ? (
-              <p className="text-xs text-emerald-600 font-semibold py-4">
-                🎉 접속 불가(죽은 링크) 사이트가 없습니다!
-              </p>
-            ) : (
-              <ul className="space-y-2 max-h-[220px] overflow-y-auto text-xs">
-                {downSites.map((s) => (
-                  <li key={s.id} className="p-2 rounded-lg bg-rose-50 border border-rose-200">
-                    <div className="font-bold text-rose-800">{s.title}</div>
-                    <div className="text-[11px] text-rose-600 truncate">{s.url}</div>
-                    <div className="text-[10.5px] text-rose-500 mt-0.5 font-mono">{s.error}</div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {protectedSites.length > 0 && (
-              <p className="text-[11px] text-neutral-400 mt-2">
-                ※ 봇 방화벽(HTTP 403/429) 사이트 {protectedSites.length}개는 정상 운영 중일 가능성이 높습니다.
-              </p>
-            )}
+            <p className="font-mono text-[10.5px] text-zinc-500 mt-0.5">
+              {activeRankTab === 'tools' && '업셀링 타깃 후보 · 상세 조회 대비 외부 사이트 클릭 전환율'}
+              {activeRankTab === 'referrers' && '최근 30일 순수 사람 트래픽 기준 외부 유입 도메인 순위'}
+              {activeRankTab === 'agents' && '접속 브라우저 및 크롤러 분포'}
+              {activeRankTab === 'health' && '죽은 링크 감지, 역백링크 공식 배지 설치 툴, Resend 반송 이메일'}
+            </p>
           </div>
 
-          {/* Backlink Badges Installed */}
-          <div className="border border-outline-variant/70 rounded-xl p-md bg-white">
-            <h3 className="text-[13px] font-extrabold text-amber-700 mb-2 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[17px]">workspace_premium</span>
-              공식 배지 / 역백링크 설치 툴 ({badgeSites.length})
-            </h3>
-            {healthList.length === 0 ? (
-              <p className="text-xs text-neutral-400 py-4">
-                점검을 실행하면 우리 사이트(`ecomstacksdirectory.com`) 배지·링크를 달아준 툴을 자동 감지합니다.
-              </p>
-            ) : badgeSites.length === 0 ? (
-              <p className="text-xs text-neutral-500 py-4">
-                아직 홈페이지에 EcomStacks 배지를 설치한 툴이 감지되지 않았습니다.
-              </p>
-            ) : (
-              <ul className="space-y-2 max-h-[220px] overflow-y-auto text-xs">
-                {badgeSites.map((s) => (
-                  <li key={s.id} className="p-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-bold text-amber-900 truncate">{s.title}</div>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[11px] text-amber-700 hover:underline truncate block">
-                        {s.url}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {([
+              { id: 'tools', label: '인기 툴 TOP 10' },
+              { id: 'referrers', label: '유입 경로' },
+              { id: 'agents', label: '기기/브라우저' },
+              {
+                id: 'health',
+                label: '점검 · 배지 · 반송',
+                badge: downSites.length + bouncedEntries.length,
+              },
+            ] as const).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveRankTab(t.id)}
+                className={`px-2.5 py-1.5 rounded-[2px] font-mono text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 border ${
+                  activeRankTab === t.id
+                    ? 'bg-white text-black border-white'
+                    : 'bg-[#111114] text-zinc-400 border-white/[0.09] hover:text-white hover:border-white/25'
+                }`}
+              >
+                <span>{t.label}</span>
+                {'badge' in t && t.badge > 0 && (
+                  <span
+                    className={`text-[9.5px] px-1.5 py-0.2 rounded-[2px] font-bold ${
+                      activeRankTab === t.id
+                        ? 'bg-[#e85d2a] text-white'
+                        : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                    }`}
+                  >
+                    {t.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Sub-tab 1: Tool Ranking Horizontal Bars */}
+        {activeRankTab === 'tools' && (
+          topPerformingTools.length === 0 ? (
+            <p className="font-mono text-xs text-zinc-500 py-6 text-center">
+              아직 집계된 툴 클릭 데이터가 없습니다.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {topPerformingTools.map((tool, idx) => {
+                const metricVal = Math.max(tool.websiteClicks, tool.cardViews);
+                const widthPct = Math.max(6, Math.round((metricVal / maxToolMetric) * 100));
+                const barColor = rankBarShades[idx % rankBarShades.length];
+
+                return (
+                  <div
+                    key={tool.id}
+                    className="grid grid-cols-12 items-center gap-3 group"
+                  >
+                    <div className="col-span-5 sm:col-span-3 flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[10px] text-zinc-600 w-4 shrink-0 tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <a
+                        href={`/items/${tool.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono text-[12px] text-zinc-200 hover:text-[#e85d2a] truncate transition-colors"
+                        title={tool.title}
+                      >
+                        {tool.title}
                       </a>
                     </div>
-                    <span className="text-[10px] font-extrabold bg-amber-500 text-amber-950 px-1.5 py-0.5 rounded shrink-0">
-                      배지 🏅
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
 
-          {/* Resend Bounced / Suppressed Emails */}
-          <div className="border border-outline-variant/70 rounded-xl p-md bg-white">
-            <h3 className="text-[13px] font-extrabold text-rose-700 mb-2 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[17px]">unsubscribe</span>
-              Resend 반송 / 차단 이메일 ({bouncedEntries.length})
-            </h3>
-            {bouncedEntries.length === 0 ? (
-              <p className="text-xs text-emerald-600 font-semibold py-4">
-                최근 100건 발송 중 반송·차단된 이메일이 없습니다.
+                    <div className="col-span-4 sm:col-span-6 h-3.5 bg-white/[0.04] overflow-hidden">
+                      <div
+                        className="h-full transition-all duration-500 group-hover:brightness-110"
+                        style={{ width: `${widthPct}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+
+                    <div className="col-span-3 text-right font-mono text-[11px] tabular-nums whitespace-nowrap">
+                      <span className="text-zinc-400">{tool.cardViews}</span>
+                      <span className="text-zinc-600 mx-1">/</span>
+                      <span className="text-emerald-400 font-bold">{tool.websiteClicks}</span>
+                      <span className="hidden sm:inline text-[#e85d2a] ml-2 font-bold">
+                        {tool.ctr.toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+              <p className="font-mono text-[10px] text-zinc-600 pt-2 text-right">
+                * 표기 순서: 상세조회 / 사이트방문 · 클릭전환율(CTR)
               </p>
-            ) : (
-              <ul className="space-y-1.5 max-h-[220px] overflow-y-auto text-xs">
-                {bouncedEntries.map(([email, event]) => (
-                  <li key={email} className="p-2 rounded-lg bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-2">
-                    <span className="font-semibold text-on-surface truncate" title={email}>
-                      {email}
-                    </span>
-                    <span className="text-[10px] font-bold uppercase bg-rose-600 text-white px-1.5 py-0.5 rounded shrink-0">
-                      {event}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            </div>
+          )
+        )}
+
+        {/* Sub-tab 2: Top Referrers Horizontal Bars */}
+        {activeRankTab === 'referrers' && (
+          topReferrers.length === 0 ? (
+            <p className="font-mono text-xs text-zinc-500 py-6 text-center">
+              아직 수집된 유입 경로 데이터가 없습니다.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {topReferrers.map((ref, idx) => {
+                const widthPct = Math.max(5, Math.round((ref.count / maxRefCount) * 100));
+                const barColor = ref.isExternal ? '#e85d2a' : rankBarShades[Math.min(idx + 3, 9)];
+                return (
+                  <div key={idx} className="grid grid-cols-12 items-center gap-3">
+                    <div className="col-span-5 sm:col-span-4 flex items-center gap-2 min-w-0">
+                      <span
+                        className={`font-mono text-[9px] uppercase px-1.5 py-0.5 rounded-[2px] border shrink-0 ${
+                          ref.isExternal
+                            ? 'bg-[#e85d2a]/10 text-[#e85d2a] border-[#e85d2a]/30'
+                            : 'bg-white/[0.04] text-zinc-500 border-white/[0.08]'
+                        }`}
+                      >
+                        {ref.isExternal ? 'EXT' : 'DIR'}
+                      </span>
+                      <span className="font-mono text-[12px] text-zinc-200 truncate" title={ref.source}>
+                        {ref.source}
+                      </span>
+                    </div>
+                    <div className="col-span-5 sm:col-span-6 h-3.5 bg-white/[0.04] overflow-hidden">
+                      <div
+                        className="h-full transition-all duration-500"
+                        style={{ width: `${widthPct}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+                    <div className="col-span-2 text-right font-mono text-[11px] font-bold text-zinc-200 tabular-nums">
+                      {ref.count.toLocaleString()}회
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+
+        {/* Sub-tab 3: User-Agents Horizontal Bars */}
+        {activeRankTab === 'agents' && (
+          topAgents.length === 0 ? (
+            <p className="font-mono text-xs text-zinc-500 py-6 text-center">
+              아직 수집된 User-Agent 데이터가 없습니다.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {topAgents.map((ua, idx) => {
+                const widthPct = Math.max(5, Math.round((ua.count / maxAgentCount) * 100));
+                const barColor = rankBarShades[idx % rankBarShades.length];
+                return (
+                  <div key={idx} className="grid grid-cols-12 items-center gap-3">
+                    <div className="col-span-5 sm:col-span-4 font-mono text-[12px] text-zinc-200 truncate">
+                      {ua.agent}
+                    </div>
+                    <div className="col-span-5 sm:col-span-6 h-3.5 bg-white/[0.04] overflow-hidden">
+                      <div
+                        className="h-full transition-all duration-500"
+                        style={{ width: `${widthPct}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+                    <div className="col-span-2 text-right font-mono text-[11px] font-bold text-zinc-200 tabular-nums">
+                      {ua.count.toLocaleString()}회
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+
+        {/* Sub-tab 4: Site Health, Badges & Resend Bounces */}
+        {activeRankTab === 'health' && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Broken Links */}
+            <div className="border border-white/[0.08] rounded-[2px] p-4 bg-[#111114]">
+              <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-rose-400 mb-3 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px]">link_off</span>
+                접속 불가 사이트 ({downSites.length})
+              </h4>
+              {healthList.length === 0 ? (
+                <p className="font-mono text-[11px] text-zinc-500 py-3">
+                  상단 [전체 사이트 접속 &amp; 배지 점검] 버튼을 누르면 즉시 검사합니다.
+                </p>
+              ) : downSites.length === 0 ? (
+                <p className="font-mono text-[11px] text-emerald-400 py-3">
+                  ALL CLEAR · 접속 불가 사이트가 없습니다.
+                </p>
+              ) : (
+                <ul className="space-y-2 max-h-[220px] overflow-y-auto text-xs">
+                  {downSites.map((s) => (
+                    <li
+                      key={s.id}
+                      className="p-2.5 rounded-[2px] bg-rose-500/10 border border-rose-500/25"
+                    >
+                      <div className="font-bold text-rose-200">{s.title}</div>
+                      <a
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono text-[10.5px] text-rose-300 hover:underline truncate block"
+                      >
+                        {s.url}
+                      </a>
+                      <div className="font-mono text-[10px] text-rose-400 mt-0.5">{s.error}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {protectedSites.length > 0 && (
+                <p className="font-mono text-[10px] text-zinc-500 mt-3">
+                  ※ 봇 방화벽(HTTP 403/429) {protectedSites.length}개는 정상 운영 중일 가능성이 높습니다.
+                </p>
+              )}
+            </div>
+
+            {/* Official Backlink Badges */}
+            <div className="border border-white/[0.08] rounded-[2px] p-4 bg-[#111114]">
+              <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-amber-400 mb-3 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px]">workspace_premium</span>
+                공식 배지 / 역백링크 설치 툴 ({badgeSites.length})
+              </h4>
+              {healthList.length === 0 ? (
+                <p className="font-mono text-[11px] text-zinc-500 py-3">
+                  점검 실행 시 ecomstacksdirectory.com 배지·역백링크를 자동 감지합니다.
+                </p>
+              ) : badgeSites.length === 0 ? (
+                <p className="font-mono text-[11px] text-zinc-500 py-3">
+                  아직 공식 배지를 설치한 툴이 감지되지 않았습니다.
+                </p>
+              ) : (
+                <ul className="space-y-2 max-h-[220px] overflow-y-auto text-xs">
+                  {badgeSites.map((s) => (
+                    <li
+                      key={s.id}
+                      className="p-2.5 rounded-[2px] bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-amber-200 truncate">{s.title}</div>
+                        <a
+                          href={s.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono text-[10.5px] text-amber-300/80 hover:underline truncate block"
+                        >
+                          {s.url}
+                        </a>
+                      </div>
+                      <span className="font-mono text-[9.5px] font-bold bg-amber-400 text-black px-1.5 py-0.5 rounded-[2px] shrink-0">
+                        BADGE
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Resend Bounced Emails */}
+            <div className="border border-white/[0.08] rounded-[2px] p-4 bg-[#111114]">
+              <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#e85d2a] mb-3 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px]">unsubscribe</span>
+                Resend 반송 / 차단 이메일 ({bouncedEntries.length})
+              </h4>
+              {bouncedEntries.length === 0 ? (
+                <p className="font-mono text-[11px] text-emerald-400 py-3">
+                  최근 100건 발송 중 반송·차단 이메일이 없습니다.
+                </p>
+              ) : (
+                <ul className="space-y-1.5 max-h-[220px] overflow-y-auto text-xs">
+                  {bouncedEntries.map(([email, event]) => (
+                    <li
+                      key={email}
+                      className="p-2 rounded-[2px] bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-2"
+                    >
+                      <span className="font-mono text-[11px] text-zinc-200 truncate" title={email}>
+                        {email}
+                      </span>
+                      <span className="font-mono text-[9px] font-bold uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30 px-1.5 py-0.5 rounded-[2px] shrink-0">
+                        {event}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
