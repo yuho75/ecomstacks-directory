@@ -69,11 +69,29 @@ async function getToolAndAlternatives(id: string) {
     ? currentSeo.alternatives.filter((a: any) => typeof a === 'string' && a.trim().length > 0)
     : [];
 
-  // 1. Match any named alternatives that exist directly in our directory
+  // 1. Prioritize Premium & Featured sponsors in the same category (#1/#2 spots on every competitor's alternatives page)
+  const sameCategoryAll = allApproved.filter(
+    (other) =>
+      other.id !== currentItem.id &&
+      (other.category || '').toLowerCase().trim() ===
+        (currentItem.category || '').toLowerCase().trim()
+  );
+
+  const sponsoredInCategory = sameCategoryAll
+    .filter((other) => other.tier === 'premium' || other.tier === 'featured')
+    .sort((a, b) => {
+      const aRank = a.tier === 'premium' ? 2 : 1;
+      const bRank = b.tier === 'premium' ? 2 : 1;
+      if (aRank !== bRank) return bRank - aRank;
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+
+  // 2. Next, match any named alternatives that exist directly in our directory
   const lowerNamed = namedAlternatives.map((n) => n.toLowerCase().trim());
   const matchedInDirectory = allApproved.filter(
     (other) =>
       other.id !== currentItem.id &&
+      !sponsoredInCategory.some((s) => s.id === other.id) &&
       lowerNamed.some(
         (name) =>
           other.title.toLowerCase().trim() === name ||
@@ -82,16 +100,18 @@ async function getToolAndAlternatives(id: string) {
       )
   );
 
-  // 2. Supplement with top tools in the exact same category
-  const sameCategory = allApproved.filter(
+  // 3. Supplement with remaining newest tools in the exact same category
+  const remainingSameCategory = sameCategoryAll.filter(
     (other) =>
-      other.id !== currentItem.id &&
-      !matchedInDirectory.some((m) => m.id === other.id) &&
-      (other.category || '').toLowerCase().trim() ===
-        (currentItem.category || '').toLowerCase().trim()
+      !sponsoredInCategory.some((s) => s.id === other.id) &&
+      !matchedInDirectory.some((m) => m.id === other.id)
   );
 
-  const directoryAlternatives = [...matchedInDirectory, ...sameCategory].slice(0, 6);
+  const directoryAlternatives = [
+    ...sponsoredInCategory,
+    ...matchedInDirectory,
+    ...remainingSameCategory,
+  ].slice(0, 6);
 
   // Named competitors not currently listed in our directory
   const externalOnlyNames = namedAlternatives.filter(
@@ -403,12 +423,35 @@ export default async function AlternativesPage({ params }: AlternativesPageProps
                 {/* Directory Alternatives */}
                 {directoryAlternatives.map((alt: any) => {
                   const altSeo = parseSeoJson(alt.detailed_overview);
+                  const isAltPremium = alt.tier === 'premium';
+                  const isAltFeatured = alt.tier === 'featured';
                   return (
-                    <tr key={alt.id} className="hover:bg-surface-container-low/60 transition-colors">
+                    <tr
+                      key={alt.id}
+                      className={`transition-colors ${
+                        isAltPremium
+                          ? 'bg-amber-500/5 hover:bg-amber-500/10'
+                          : isAltFeatured
+                            ? 'bg-primary/[0.03] hover:bg-primary/[0.06]'
+                            : 'hover:bg-surface-container-low/60'
+                      }`}
+                    >
                       <td className="py-4 pr-4 font-bold text-on-surface whitespace-nowrap align-top">
-                        <Link href={`/items/${alt.id}`} className="hover:text-primary transition-colors">
-                          {alt.title}
-                        </Link>
+                        <div className="flex flex-col items-start gap-1">
+                          <Link href={`/items/${alt.id}`} className="hover:text-primary transition-colors">
+                            {alt.title}
+                          </Link>
+                          {isAltPremium && (
+                            <span className="text-[9.5px] bg-amber-500 text-amber-950 px-1.5 py-0.5 rounded font-extrabold uppercase tracking-wider">
+                              Premium Pick
+                            </span>
+                          )}
+                          {isAltFeatured && (
+                            <span className="text-[9.5px] bg-primary text-white px-1.5 py-0.5 rounded font-extrabold uppercase tracking-wider">
+                              Featured Pick
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 pr-4 text-xs text-on-surface-variant align-top leading-relaxed min-w-[200px]">
                         {altSeo.target_audience || alt.description}
@@ -442,10 +485,18 @@ export default async function AlternativesPage({ params }: AlternativesPageProps
             {directoryAlternatives.map((alt: any, index: number) => {
               const altSeo = parseSeoJson(alt.detailed_overview);
               const thumb = getOptimizedCloudinaryUrl(alt.image_url);
+              const isAltPremium = alt.tier === 'premium';
+              const isAltFeatured = alt.tier === 'featured';
               return (
                 <article
                   key={alt.id}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden tool-card-shadow flex flex-col"
+                  className={`bg-surface-container-lowest rounded-2xl overflow-hidden tool-card-shadow flex flex-col ${
+                    isAltPremium
+                      ? 'border-2 border-amber-500/50'
+                      : isAltFeatured
+                        ? 'border-2 border-primary/40'
+                        : 'border border-outline-variant'
+                  }`}
                 >
                   <Link href={`/items/${alt.id}`} className="block aspect-video bg-surface-container-high overflow-hidden">
                     <img
@@ -457,8 +508,20 @@ export default async function AlternativesPage({ params }: AlternativesPageProps
                   </Link>
                   <div className="p-md flex flex-col flex-grow">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">
-                        Alternative #{index + 1}
+                      <span
+                        className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                          isAltPremium
+                            ? 'bg-amber-500 text-amber-950'
+                            : isAltFeatured
+                              ? 'bg-primary text-white'
+                              : 'text-primary bg-primary/10'
+                        }`}
+                      >
+                        {isAltPremium
+                          ? `★ Premium Pick (#${index + 1})`
+                          : isAltFeatured
+                            ? `★ Featured Pick (#${index + 1})`
+                            : `Alternative #${index + 1}`}
                       </span>
                       <span className="text-xs text-on-surface-variant font-medium">
                         {alt.category}

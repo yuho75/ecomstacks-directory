@@ -78,7 +78,14 @@ export default function DirectoryLayout({ initialItems }: DirectoryLayoutProps) 
     return tool.category.toLowerCase().trim() === activeCategory.toLowerCase().trim();
   });
 
-  const featuredTools = filteredTools.filter(t => t.tier === 'featured' || t.tier === 'premium');
+  const featuredTools = filteredTools
+    .filter(t => t.tier === 'featured' || t.tier === 'premium')
+    .sort((a, b) => {
+      const aRank = a.tier === 'premium' ? 2 : 1;
+      const bRank = b.tier === 'premium' ? 2 : 1;
+      if (aRank !== bRank) return bRank - aRank;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
   const standardTools = filteredTools.filter(t => !t.tier || t.tier === 'standard');
   const displayedStandardTools = standardTools.slice(0, visibleCount);
 

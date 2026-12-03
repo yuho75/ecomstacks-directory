@@ -9,7 +9,7 @@ export const revalidate = 0;
 
 export const metadata = {
   title: 'Pricing - EcomStacks',
-  description: 'Simple, transparent pricing to list your AI & e-commerce tool on EcomStacks directory.',
+  description: 'Simple, transparent pricing to list and feature your AI & e-commerce tool on EcomStacks directory.',
 };
 
 export default async function PricingPage() {
@@ -27,10 +27,10 @@ export default async function PricingPage() {
             className="text-4xl md:text-5xl font-extrabold text-on-surface tracking-tight mb-4"
             style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
           >
-            Boost Your Google SEO with a High-Quality Backlink
+            Boost Your Google SEO &amp; Capture Competitor Traffic
           </h1>
           <p className="text-lg text-on-surface-variant leading-relaxed">
-            Submit your project to our curated directory. Get a permanent Do-Follow backlink, rank higher on Google, and get discovered by e-commerce founders and builders instantly.
+            List your project for a permanent Do-Follow backlink, or upgrade to Featured to pin your tool at the top of the homepage, rank #1 across competitor pages &amp; alternatives guides, and keep your own page 100% competitor-free.
           </p>
 
           {earlyBird.isEarlyBirdActive ? (
@@ -69,28 +69,26 @@ export default async function PricingPage() {
             )}
             <h3 className="text-xl font-bold text-on-surface mb-2">Standard</h3>
             <p className="text-on-surface-variant text-sm mb-6 h-10">
-              Permanent directory listing and Do-Follow backlink.
+              Basic permanent directory listing and detail-page backlink.
             </p>
 
             {earlyBird.isEarlyBirdActive ? (
-              /* FREE EARLY BIRD MODE */
               <div className="mb-6 flex items-baseline gap-2">
                 <span className="text-4xl font-extrabold text-on-surface">Free</span>
                 <span className="text-on-surface-variant line-through text-base">$9.99</span>
                 <span className="text-on-surface-variant text-sm font-medium ml-1">one-time</span>
               </div>
             ) : (
-              /* PAID POST-100 MODE */
               <div className="mb-6">
                 <span className="text-4xl font-extrabold text-on-surface">$9.99</span>
                 <span className="text-on-surface-variant ml-2 text-sm">one-time</span>
               </div>
             )}
 
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="space-y-3.5 mb-8 flex-1">
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-green-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-bold">Permanent Do-Follow Backlink</span>
+                <span className="text-sm text-on-surface font-semibold">Permanent Do-Follow Backlink (Detail Page)</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-green-500 text-[20px]">check_circle</span>
@@ -98,7 +96,11 @@ export default async function PricingPage() {
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-green-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">Standard directory placement</span>
+                <span className="text-sm text-on-surface">Standard review queue (3–7 days)</span>
+              </li>
+              <li className="flex items-start gap-3 opacity-60">
+                <span className="material-symbols-outlined text-neutral-400 text-[20px]">cancel</span>
+                <span className="text-sm text-on-surface-variant">Competitor tools shown on your page</span>
               </li>
             </ul>
 
@@ -121,29 +123,33 @@ export default async function PricingPage() {
             </div>
             <h3 className="text-xl font-bold text-primary mb-2">Featured</h3>
             <p className="text-on-surface-variant text-sm mb-6 h-10">
-              Max visibility at the top of homepage &amp; category pages.
+              Dominate homepage, category pages, and competitor traffic.
             </p>
             <div className="mb-6 flex items-baseline gap-2">
               <span className="text-4xl font-extrabold text-on-surface">$19</span>
               <span className="text-on-surface-variant line-through text-base">$49</span>
               <span className="text-on-surface-variant text-sm font-medium">/ month</span>
             </div>
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="space-y-3.5 mb-8 flex-1">
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Pinned 2× wide card at top of homepage</span>
+                <span className="text-sm text-on-surface font-bold">Homepage Top Do-Follow Backlink (Pinned 2× Wide Card)</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Top priority placement on Category SEO pages</span>
+                <span className="text-sm text-on-surface font-bold">#1 Priority on ALL Competitor Sidebars &amp; Alternatives Pages</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Priority Approval &amp; Indexing in 24 hours</span>
+                <span className="text-sm text-on-surface font-medium">Competitor-Free Listing Page (No Rival Ads)</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Permanent Do-Follow SEO value · Cancel anytime</span>
+                <span className="text-sm text-on-surface font-medium">24-Hour Priority Approval &amp; Category Top Spot</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                <span className="text-sm text-on-surface font-medium">Cancel anytime (Permanent listing stays live)</span>
               </li>
             </ul>
 
@@ -162,7 +168,7 @@ export default async function PricingPage() {
             </div>
             <h3 className="text-xl font-bold text-on-surface mb-2">Premium Annual</h3>
             <p className="text-on-surface-variant text-sm mb-6 h-10">
-              Year-round gold sponsor placement for growing brands.
+              Highest-priority Gold Sponsor status for a full year.
             </p>
             <div className="mb-2 flex items-baseline gap-2">
               <span className="text-4xl font-extrabold text-on-surface">$149</span>
@@ -170,24 +176,24 @@ export default async function PricingPage() {
               <span className="text-on-surface-variant text-sm font-medium">/ year</span>
             </div>
             <p className="text-xs font-semibold text-amber-700 mb-5">
-              Only $12.42/mo billed yearly · Cancel anytime
+              Only $12.42/mo billed yearly · Save $79/year
             </p>
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="space-y-3.5 mb-8 flex-1">
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-bold">Gold Diamond 2× Wide Sponsor Card</span>
+                <span className="text-sm text-on-surface font-bold">Gold Diamond 2× Wide Card (Ranked #1 Above Featured)</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">12 Months of Pinned Homepage &amp; Category Placement</span>
+                <span className="text-sm text-on-surface font-semibold">#1 Premium Pick Across Competitor Sidebars &amp; Alternatives</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">Everything in Featured (Save $79/year)</span>
+                <span className="text-sm text-on-surface">12 Months Competitor-Free Detail Page &amp; Top Backlink</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">Permanent Do-Follow listing even if canceled</span>
+                <span className="text-sm text-on-surface">Everything in Featured · Cancel anytime</span>
               </li>
             </ul>
 
@@ -201,11 +207,71 @@ export default async function PricingPage() {
 
         </div>
 
+        {/* Crisp Side-by-Side Feature Comparison Table */}
+        <section className="mt-16 w-full max-w-5xl bg-surface-container-lowest border border-outline-variant rounded-2xl p-md md:p-lg shadow-sm">
+          <h2 className="text-xl md:text-2xl font-extrabold text-on-surface text-center mb-2">
+            Why Founders Upgrade to Featured or Premium Annual
+          </h2>
+          <p className="text-sm text-on-surface-variant text-center mb-6">
+            Compare exact SEO power, competitor-page exposure, and listing protection across plans.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-outline-variant text-xs uppercase tracking-wider text-on-surface-variant">
+                  <th className="py-3 pr-4 font-bold">Feature / Exposure</th>
+                  <th className="py-3 px-4 font-bold text-center">Standard ($9.99)</th>
+                  <th className="py-3 px-4 font-bold text-center text-primary">Featured ($19/mo)</th>
+                  <th className="py-3 pl-4 font-bold text-center text-amber-700">Premium ($149/yr)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant/40 text-xs sm:text-sm">
+                <tr>
+                  <td className="py-3 pr-4 font-semibold text-on-surface">Permanent Do-Follow Detail Backlink</td>
+                  <td className="py-3 px-4 text-center text-emerald-600 font-bold">✓ Included</td>
+                  <td className="py-3 px-4 text-center text-emerald-600 font-bold">✓ Included</td>
+                  <td className="py-3 pl-4 text-center text-emerald-600 font-bold">✓ Included</td>
+                </tr>
+                <tr className="bg-surface-container-low/40">
+                  <td className="py-3 pr-4 font-semibold text-on-surface">Homepage Top Do-Follow Backlink (Pinned 2× Card)</td>
+                  <td className="py-3 px-4 text-center text-neutral-400">Buried as new tools join</td>
+                  <td className="py-3 px-4 text-center text-primary font-bold">✓ Always Pinned</td>
+                  <td className="py-3 pl-4 text-center text-amber-700 font-bold">✓ Gold #1 Priority</td>
+                </tr>
+                <tr>
+                  <td className="py-3 pr-4 font-semibold text-on-surface">#1 Placement on Competitor Sidebars (Same Category)</td>
+                  <td className="py-3 px-4 text-center text-neutral-400">—</td>
+                  <td className="py-3 px-4 text-center text-primary font-bold">✓ Featured Pick</td>
+                  <td className="py-3 pl-4 text-center text-amber-700 font-bold">✓ #1 Premium Pick</td>
+                </tr>
+                <tr className="bg-surface-container-low/40">
+                  <td className="py-3 pr-4 font-semibold text-on-surface">#1 Spot on Competitor Alternatives Guides</td>
+                  <td className="py-3 px-4 text-center text-neutral-400">—</td>
+                  <td className="py-3 px-4 text-center text-primary font-bold">✓ Top of Table</td>
+                  <td className="py-3 pl-4 text-center text-amber-700 font-bold">✓ #1 Gold Row</td>
+                </tr>
+                <tr>
+                  <td className="py-3 pr-4 font-semibold text-on-surface">Competitor-Free Listing Page (No Rival Recommendations)</td>
+                  <td className="py-3 px-4 text-center text-neutral-400">Shows 2 rivals</td>
+                  <td className="py-3 px-4 text-center text-primary font-bold">✓ 100% Clean</td>
+                  <td className="py-3 pl-4 text-center text-amber-700 font-bold">✓ 100% Clean</td>
+                </tr>
+                <tr className="bg-surface-container-low/40">
+                  <td className="py-3 pr-4 font-semibold text-on-surface">Review &amp; Indexing Speed</td>
+                  <td className="py-3 px-4 text-center text-on-surface-variant">3–7 days</td>
+                  <td className="py-3 px-4 text-center text-primary font-bold">Within 24 hours</td>
+                  <td className="py-3 pl-4 text-center text-amber-700 font-bold">Within 24 hours</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         {/* FAQ / Trust Signals */}
-        <div className="mt-16 max-w-2xl text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="mt-12 max-w-2xl text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
           {earlyBird.isEarlyBirdActive ? (
             <p className="text-on-surface-variant text-sm">
-              ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for the first 100 tools (currently <strong>{earlyBird.totalApproved}/100 claimed</strong>, only <strong>{earlyBird.remaining} spots left</strong>). Once 100 approved tools are reached, Standard automatically transitions to $9.99 one-time. Featured ($19/mo) &amp; Premium Annual ($149/yr) subscriptions renew automatically and can be canceled anytime.
+              ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for the first 100 tools (currently <strong>{earlyBird.totalApproved}/100 claimed</strong>, only <strong>{earlyBird.remaining} spots left</strong>). Once 100 approved tools are reached, Standard automatically transitions to $9.99 one-time. Featured ($19/mo) &amp; Premium Annual ($149/yr) renew automatically and can be canceled anytime.
             </p>
           ) : (
             <p className="text-on-surface-variant text-sm">

@@ -65,7 +65,7 @@ async function getToolById(id: string) {
   return null;
 }
 
-// Fetch recommendations based on category
+// Fetch recommendations based on category (Premium & Featured sponsors always rank #1)
 async function getRecommendations(category: string, currentId: string) {
   let dbItems: any[] = [];
   const isBypass = process.env.NEXT_PUBLIC_MOCK_BYPASS === 'true';
@@ -79,7 +79,7 @@ async function getRecommendations(category: string, currentId: string) {
         .eq('status', 'approved')
         .eq('category', category)
         .neq('id', currentId)
-        .limit(3);
+        .order('created_at', { ascending: false });
       if (data) dbItems = data;
     } catch (e) {
       console.error(e);
@@ -88,20 +88,34 @@ async function getRecommendations(category: string, currentId: string) {
     try {
       const { getMockItems } = await import('@/lib/mockDb');
       const allMock = await getMockItems('approved');
-      dbItems = allMock.filter(item => item.category === category && item.id !== currentId).slice(0, 3);
+      dbItems = allMock.filter(item => item.category === category && item.id !== currentId);
     } catch (e) {
       console.error('Error fetching recommendations from Mock DB:', e);
     }
   }
 
-  // Combine with seed items in the same category
-  const seedRecommendations = SEED_ITEMS.filter(
-    (s) => s.category === category && s.id !== currentId
-  );
+  // Combine with seed items only if DB has fewer than 2 items
+  const seedRecommendations = dbItems.length < 2
+    ? SEED_ITEMS.filter((s) => s.category === category && s.id !== currentId)
+    : [];
 
   const combined = [...dbItems, ...seedRecommendations];
-  // Remove duplicates and slice first 2
   const unique = combined.filter((v, i, a) => a.findIndex(t => t.id === v.id) === i);
+
+  // Prioritize Premium (3) > Featured (2) > Standard (1), then newest first
+  const tierPriority = (t?: string) => {
+    const val = (t || '').toLowerCase();
+    if (val === 'premium') return 3;
+    if (val === 'featured') return 2;
+    return 1;
+  };
+
+  unique.sort((a, b) => {
+    const diff = tierPriority(b.tier) - tierPriority(a.tier);
+    if (diff !== 0) return diff;
+    return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+  });
+
   return unique.slice(0, 2);
 }
 
@@ -341,6 +355,18 @@ export default async function Page({ params }: PageProps) {
               {item.description}
             </p>
             <div className="flex flex-wrap gap-sm mb-lg">
+              {item.tier === 'premium' && (
+                <span className="bg-gradient-to-r from-amber-500 to-yellow-500 text-amber-950 px-sm py-1 rounded-full font-bold text-label-sm uppercase tracking-wider inline-flex items-center gap-1 shadow-sm">
+                  <span className="material-symbols-outlined text-[14px]">diamond</span>
+                  Premium Gold Sponsor
+                </span>
+              )}
+              {item.tier === 'featured' && (
+                <span className="bg-primary text-white px-sm py-1 rounded-full font-bold text-label-sm uppercase tracking-wider inline-flex items-center gap-1 shadow-sm">
+                  <span className="material-symbols-outlined text-[14px]">workspace_premium</span>
+                  Featured Sponsor
+                </span>
+              )}
               <Link
                 href={`/category/${catSlug}`}
                 className="bg-surface-container-high hover:bg-primary hover:text-white text-on-surface-variant px-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider border border-outline-variant transition-colors"
@@ -560,36 +586,91 @@ export default async function Page({ params }: PageProps) {
           {/* Right Column Sidebar (30%) */}
           <aside className="lg:w-[30%] space-y-lg">
             <div className="sticky top-28 space-y-lg">
-              <h2 className="font-headline-md text-[20px] text-on-surface font-bold">Similar Recommendations</h2>
-              
-              {recommendations.length === 0 ? (
-                <p className="text-body-sm text-on-surface-variant">No recommended tools found in this category yet.</p>
-              ) : (
-                recommendations.map((rec) => (
-                  <div key={rec.id} className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden tool-card-shadow tool-card-hover group">
-                    <Link href={`/items/${rec.id}`} className="block h-32 bg-surface-container-low overflow-hidden">
-                      <img 
-                        className="w-full h-full object-cover brightness-90 group-hover:brightness-100 group-hover:scale-105 transition-all duration-500" 
-                        src={getOptimizedCloudinaryUrl(rec.image_url)} 
-                        alt={rec.title} 
-                      />
-                    </Link>
-                    <div className="p-md">
-                      <div className="flex items-center justify-between mb-xs">
-                        <h3 className="font-headline-md text-[16px] text-on-surface font-semibold line-clamp-1 min-w-0">
-                          <Link href={`/items/${rec.id}`} className="hover:text-primary transition-colors">
-                            {rec.title}
-                          </Link>
-                        </h3>
-                        <span className="material-symbols-outlined text-tertiary-container text-[16px] shrink-0 ml-2" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                      </div>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mb-md line-clamp-1">{rec.description}</p>
-                      <Link className="text-primary font-label-sm text-label-sm flex items-center gap-xs hover:underline" href={`/items/${rec.id}`}>
-                        View Details
-                      </Link>
-                    </div>
+              {item.tier === 'featured' || item.tier === 'premium' ? (
+                /* ── Competitor-Free Clean Sponsor Card for Featured & Premium ── */
+                <div
+                  className={`rounded-2xl p-md border-2 shadow-sm ${
+                    item.tier === 'premium'
+                      ? 'bg-gradient-to-br from-amber-500/10 via-surface-container-lowest to-yellow-500/5 border-amber-500/40'
+                      : 'bg-gradient-to-br from-primary/10 via-surface-container-lowest to-primary/5 border-primary/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <span
+                      className={`material-symbols-outlined text-[22px] ${
+                        item.tier === 'premium' ? 'text-amber-500' : 'text-primary'
+                      }`}
+                    >
+                      {item.tier === 'premium' ? 'diamond' : 'workspace_premium'}
+                    </span>
+                    <h2 className="font-headline-md text-[18px] text-on-surface font-bold">
+                      {item.tier === 'premium' ? 'Official Premium Sponsor' : 'Official Featured Sponsor'}
+                    </h2>
                   </div>
-                ))
+                  <p className="text-xs text-on-surface-variant leading-relaxed mb-4">
+                    <strong>{item.title}</strong> is a verified {item.tier === 'premium' ? 'Premium Gold' : 'Featured'} partner in{' '}
+                    <strong>{item.category}</strong> — vetted by EcomStacks with an ad-free, distraction-free listing page.
+                  </p>
+                  <VisitWebsiteButton itemId={item.id} url={item.url} />
+                </div>
+              ) : (
+                <>
+                  <h2 className="font-headline-md text-[20px] text-on-surface font-bold">Similar Recommendations</h2>
+
+                  {recommendations.length === 0 ? (
+                    <p className="text-body-sm text-on-surface-variant">No recommended tools found in this category yet.</p>
+                  ) : (
+                    recommendations.map((rec) => {
+                      const isRecPremium = rec.tier === 'premium';
+                      const isRecFeatured = rec.tier === 'featured';
+                      return (
+                        <div
+                          key={rec.id}
+                          className={`bg-surface-container-lowest rounded-xl overflow-hidden tool-card-shadow tool-card-hover group ${
+                            isRecPremium
+                              ? 'border-2 border-amber-500/50'
+                              : isRecFeatured
+                                ? 'border-2 border-primary/40'
+                                : 'border border-outline-variant'
+                          }`}
+                        >
+                          <Link href={`/items/${rec.id}`} className="block h-32 bg-surface-container-low overflow-hidden relative">
+                            <img 
+                              className="w-full h-full object-cover brightness-90 group-hover:brightness-100 group-hover:scale-105 transition-all duration-500" 
+                              src={getOptimizedCloudinaryUrl(rec.image_url)} 
+                              alt={rec.title} 
+                            />
+                            {(isRecPremium || isRecFeatured) && (
+                              <span
+                                className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider shadow-sm ${
+                                  isRecPremium
+                                    ? 'bg-amber-500 text-amber-950'
+                                    : 'bg-primary text-white'
+                                }`}
+                              >
+                                {isRecPremium ? 'Premium Pick' : 'Featured Pick'}
+                              </span>
+                            )}
+                          </Link>
+                          <div className="p-md">
+                            <div className="flex items-center justify-between mb-xs">
+                              <h3 className="font-headline-md text-[16px] text-on-surface font-semibold line-clamp-1 min-w-0">
+                                <Link href={`/items/${rec.id}`} className="hover:text-primary transition-colors">
+                                  {rec.title}
+                                </Link>
+                              </h3>
+                              <span className="material-symbols-outlined text-tertiary-container text-[16px] shrink-0 ml-2" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                            </div>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant mb-md line-clamp-1">{rec.description}</p>
+                            <Link className="text-primary font-label-sm text-label-sm flex items-center gap-xs hover:underline" href={`/items/${rec.id}`}>
+                              View Details
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </>
               )}
 
               {/* Official Maker Embed Badge */}

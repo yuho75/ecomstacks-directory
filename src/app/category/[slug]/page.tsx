@@ -98,11 +98,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   const items = await getItemsByCategory(cat.name);
 
-  // Featured/Premium tools first, then newest first
+  // Premium (2) > Featured (1) > Standard (0), then newest first
+  const tierRank = (t?: string) => (t === 'premium' ? 2 : t === 'featured' ? 1 : 0);
   const sortedItems = [...items].sort((a, b) => {
-    const aFeat = a.tier === 'featured' || a.tier === 'premium' ? 1 : 0;
-    const bFeat = b.tier === 'featured' || b.tier === 'premium' ? 1 : 0;
-    if (aFeat !== bFeat) return bFeat - aFeat;
+    const diff = tierRank(b.tier) - tierRank(a.tier);
+    if (diff !== 0) return diff;
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 
