@@ -63,6 +63,7 @@ interface AdminPanelProps {
     todayViews: number;
     todayUniques: number;
     dailyStats: { date: string; rawDate?: number; views: number; uniques: number }[];
+    dailyStatsHuman?: { date: string; rawDate?: number; views: number; uniques: number }[];
     topPages: { path: string; count: number }[];
     topUserAgents?: { agent: string; count: number }[];
   } | null;
@@ -1020,7 +1021,7 @@ export default function AdminPanel({
                               sortBy === 'websiteClicks' ? 'text-[#ff7a45]' : ''
                             }`}
                           >
-                            <span>방문</span>
+                            <span>외부클릭</span>
                             <span className="material-symbols-outlined text-[12px]">
                               {sortBy === 'websiteClicks'
                                 ? sortDir === 'asc'
@@ -1222,7 +1223,7 @@ export default function AdminPanel({
                                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                                     : 'bg-transparent text-zinc-400 border-white/[0.09]'
                                 }`}
-                                title={`외부 사이트 방문 ${clicks}회`}
+                                title={`외부 사이트 클릭 ${clicks}회`}
                               >
                                 <span className="material-symbols-outlined text-[11px]">north_east</span>
                                 {clicks.toLocaleString()}

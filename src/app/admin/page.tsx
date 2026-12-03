@@ -37,6 +37,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   let insightsData: AdminInsightsData | null = null;
   let subscriberList: any[] = [];
   let itemClickStats: Record<string, { cardViews: number; websiteClicks: number }> = {};
+  let rawAllViews: any[] = [];
   let rawRecentViews: any[] = [];
 
   if (isAuthenticated) {
@@ -103,91 +104,132 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           rejectedItems = rData;
         }
 
-        // 4. Fetch Visitor Analytics
+        // 4. Fetch ALL Visitor Analytics (paginated in 1,000-row chunks for exact cumulative & 30d KST stats)
         try {
-          // Fetch overall total rows from page_views
-          const { count: totalViews, error: errTotal } = await supabaseAdmin
-            .from('page_views')
-            .select('*', { count: 'exact', head: true });
+          const allFetchedViews: any[] = [];
+          const PAGE_SIZE = 1000;
+          const MAX_PAGES = 20;
+          for (let pageIdx = 0; pageIdx < MAX_PAGES; pageIdx++) {
+            const from = pageIdx * PAGE_SIZE;
+            const to = from + PAGE_SIZE - 1;
+            const { data: chunk, error: chunkErr } = await supabaseAdmin
+              .from('page_views')
+              .select('session_id, created_at, pathname, user_agent, referer')
+              .order('created_at', { ascending: true })
+              .range(from, to);
+            if (chunkErr || !chunk || chunk.length === 0) break;
+            allFetchedViews.push(...chunk);
+            if (chunk.length < PAGE_SIZE) break;
+          }
 
-          // Fetch last 30 days pageviews to allow dynamic toggle (7d, 14d, 30d) in UI
-          const thirtyDaysAgo = new Date();
-          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-          thirtyDaysAgo.setHours(0,0,0,0);
+          if (allFetchedViews.length > 0) {
+            rawAllViews = allFetchedViews;
+            const KST_MS = 9 * 60 * 60 * 1000;
+            const toKstKey = (d: Date) => {
+              const k = new Date(d.getTime() + KST_MS);
+              return `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, '0')}-${String(k.getUTCDate()).padStart(2, '0')}`;
+            };
+            const toKstLabel = (key: string) => {
+              const [, m, d] = key.split('-');
+              return `${Number(m)}월 ${Number(d)}일`;
+            };
 
-          const { data: recentViews, error: errRecent } = await supabaseAdmin
-            .from('page_views')
-            .select('session_id, created_at, pathname, user_agent, referer')
-            .gte('created_at', thirtyDaysAgo.toISOString());
+            const now = new Date();
+            const todayKstKey = toKstKey(now);
 
-          if (!errTotal && !errRecent && recentViews) {
-            rawRecentViews = recentViews;
-            const allViews = recentViews;
-            
-            // Total Unique sessions (approximated from unique session IDs in this period)
-            const allUniqueSessions = new Set(allViews.map(v => v.session_id));
-            
-            // Today's range start
-            const todayStart = new Date();
-            todayStart.setHours(0,0,0,0);
-            
-            const todayViewsList = allViews.filter(v => new Date(v.created_at) >= todayStart);
-            const todayUniquesSet = new Set(todayViewsList.map(v => v.session_id));
-
-            // Breakdown for last 30 days
-            const dailyStats = [];
+            // Exact 30-day KST window (29 days ago .. today = 30 calendar days, matching 30D graph)
+            const last30Keys = new Set<string>();
             for (let i = 29; i >= 0; i--) {
-              const dateObj = new Date();
-              dateObj.setDate(dateObj.getDate() - i);
-              
-              const startOfDay = new Date(dateObj);
-              startOfDay.setHours(0,0,0,0);
-              
-              const endOfDay = new Date(dateObj);
-              endOfDay.setHours(23,59,59,999);
-              
-              const dayViews = allViews.filter(v => {
-                const d = new Date(v.created_at);
-                return d >= startOfDay && d <= endOfDay;
-              });
-              const dayUniques = new Set(dayViews.map(v => v.session_id));
-              
+              const d = new Date(now.getTime() - i * 86400000);
+              last30Keys.add(toKstKey(d));
+            }
+
+            rawRecentViews = allFetchedViews.filter((v) =>
+              last30Keys.has(toKstKey(new Date(v.created_at)))
+            );
+
+            const botRegexLocal =
+              /bot|crawler|spider|headless|dataprovider|python|curl|ahrefs|semrush|slurp|bingpreview|facebookexternalhit/i;
+
+            // Build daily buckets across full history (from earliest record or at least 30 days ago)
+            const earliestDate = new Date(allFetchedViews[0].created_at);
+            const thirtyStart = new Date(now.getTime() - 29 * 86400000);
+            const startDay = earliestDate < thirtyStart ? earliestDate : thirtyStart;
+
+            const allDayMap: Record<string, { views: number; sessions: Set<string> }> = {};
+            const humanDayMap: Record<string, { views: number; sessions: Set<string> }> = {};
+
+            for (const v of allFetchedViews) {
+              const key = toKstKey(new Date(v.created_at));
+              if (!allDayMap[key]) allDayMap[key] = { views: 0, sessions: new Set() };
+              allDayMap[key].views++;
+              if (v.session_id) allDayMap[key].sessions.add(v.session_id);
+
+              const ua = (v.user_agent || '').trim();
+              const isBot = !ua || botRegexLocal.test(ua);
+              if (!isBot) {
+                if (!humanDayMap[key]) humanDayMap[key] = { views: 0, sessions: new Set() };
+                humanDayMap[key].views++;
+                if (v.session_id) humanDayMap[key].sessions.add(v.session_id);
+              }
+            }
+
+            const dailyStats: { date: string; rawDate: number; views: number; uniques: number }[] = [];
+            const dailyStatsHuman: { date: string; rawDate: number; views: number; uniques: number }[] = [];
+
+            const startKstMidnight = new Date(`${toKstKey(startDay)}T00:00:00+09:00`);
+            const endKstMidnight = new Date(`${todayKstKey}T00:00:00+09:00`);
+            for (
+              let cursor = startKstMidnight.getTime();
+              cursor <= endKstMidnight.getTime();
+              cursor += 86400000
+            ) {
+              const key = toKstKey(new Date(cursor));
+              const label = toKstLabel(key);
+              const allBucket = allDayMap[key];
+              const humanBucket = humanDayMap[key];
+
               dailyStats.push({
-                date: startOfDay.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' }),
-                views: dayViews.length,
-                uniques: dayUniques.size
+                date: label,
+                rawDate: cursor,
+                views: allBucket ? allBucket.views : 0,
+                uniques: allBucket ? allBucket.sessions.size : 0,
+              });
+              dailyStatsHuman.push({
+                date: label,
+                rawDate: cursor,
+                views: humanBucket ? humanBucket.views : 0,
+                uniques: humanBucket ? humanBucket.sessions.size : 0,
               });
             }
 
-            // Build a map of item ID -> item Title to translate cryptic UUID paths to human-readable titles
-            const allItemsMap: Record<string, string> = {};
-            pendingItems.forEach(item => { if (item.id && item.title) allItemsMap[item.id] = item.title; });
-            approvedItems.forEach(item => { if (item.id && item.title) allItemsMap[item.id] = item.title; });
-            rejectedItems.forEach(item => { if (item.id && item.title) allItemsMap[item.id] = item.title; });
+            const allUniqueSessions = new Set(allFetchedViews.map((v) => v.session_id).filter(Boolean));
+            const todayAllBucket = allDayMap[todayKstKey];
 
-            // Top pages breakdown
+            // Build item ID -> Title map
+            const allItemsMap: Record<string, string> = {};
+            pendingItems.forEach((item) => { if (item.id && item.title) allItemsMap[item.id] = item.title; });
+            approvedItems.forEach((item) => { if (item.id && item.title) allItemsMap[item.id] = item.title; });
+            rejectedItems.forEach((item) => { if (item.id && item.title) allItemsMap[item.id] = item.title; });
+
+            // Top pages breakdown (last 30d)
             const pageCounts: Record<string, number> = {};
-            allViews.forEach(v => {
+            rawRecentViews.forEach((v) => {
               pageCounts[v.pathname] = (pageCounts[v.pathname] || 0) + 1;
             });
             const topPages = Object.entries(pageCounts)
               .map(([path, count]) => {
-                // If path matches /items/<uuid>
                 const match = path.match(/^\/items\/([a-fA-F0-9-]{36})(?:\/|$)/);
                 let displayPath = path;
                 if (match) {
-                  const uuid = match[1];
-                  const itemTitle = allItemsMap[uuid];
-                  if (itemTitle) {
-                    displayPath = `도구: ${itemTitle}`;
-                  }
+                  const itemTitle = allItemsMap[match[1]];
+                  if (itemTitle) displayPath = `도구: ${itemTitle}`;
                 }
                 return { path: displayPath, count };
               })
               .sort((a, b) => b.count - a.count)
               .slice(0, 30);
 
-            // User Agent parsing logic
             const parseUserAgent = (ua: string) => {
               if (!ua) return 'Unknown';
               if (ua.includes('Googlebot')) return 'Googlebot (Crawler)';
@@ -195,10 +237,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               if (ua.includes('HeadlessChrome')) return 'Headless Chrome (Bot)';
               if (ua.includes('Dataprovider.com')) return 'Dataprovider (Bot)';
               if (ua.includes('GoogleOther')) return 'GoogleOther (Crawler)';
-              
+
               let browser = 'Unknown Browser';
               let os = 'Unknown OS';
-              
+
               if (ua.includes('Edg/')) browser = 'Edge';
               else if (ua.includes('Chrome/')) browser = 'Chrome';
               else if (ua.includes('Safari/') && !ua.includes('Chrome')) browser = 'Safari';
@@ -209,12 +251,12 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               else if (ua.includes('Android')) os = 'Android';
               else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
               else if (ua.includes('Linux')) os = 'Linux';
-              
+
               return `${browser} on ${os}`;
             };
 
             const uaCounts: Record<string, number> = {};
-            allViews.forEach(v => {
+            rawRecentViews.forEach((v) => {
               const parsed = parseUserAgent(v.user_agent);
               uaCounts[parsed] = (uaCounts[parsed] || 0) + 1;
             });
@@ -224,17 +266,18 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               .slice(0, 10);
 
             tempAnalytics = {
-              totalViews: totalViews || 0,
+              totalViews: allFetchedViews.length,
               totalUniques: allUniqueSessions.size,
-              todayViews: todayViewsList.length,
-              todayUniques: todayUniquesSet.size,
+              todayViews: todayAllBucket ? todayAllBucket.views : 0,
+              todayUniques: todayAllBucket ? todayAllBucket.sessions.size : 0,
               dailyStats,
+              dailyStatsHuman,
               topPages,
-              topUserAgents
+              topUserAgents,
             };
           }
         } catch (eAnalytics) {
-          console.warn("Analytics fetch warning:", eAnalytics);
+          console.warn('Analytics fetch warning:', eAnalytics);
         }
 
         // 5. Fetch subscribers list
@@ -248,24 +291,30 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             subscriberList = sData;
           }
         } catch (eSub) {
-          console.warn("Subscribers table may not exist yet in Supabase.");
+          console.warn('Subscribers table may not exist yet in Supabase.');
         }
 
-        // 6. Fetch per-item click stats from item_clicks table
+        // 6. Fetch ALL per-item click stats from item_clicks table (paginated so never truncated at 1,000)
         try {
-          const { data: clickData, error: clickError } = await supabaseAdmin
-            .from('item_clicks')
-            .select('item_id, type');
+          const stats: Record<string, { cardViews: number; websiteClicks: number }> = {};
+          const CLICK_PAGE_SIZE = 1000;
+          for (let pageIdx = 0; pageIdx < 20; pageIdx++) {
+            const from = pageIdx * CLICK_PAGE_SIZE;
+            const to = from + CLICK_PAGE_SIZE - 1;
+            const { data: clickData, error: clickError } = await supabaseAdmin
+              .from('item_clicks')
+              .select('item_id, type')
+              .range(from, to);
 
-          if (!clickError && clickData) {
-            const stats: Record<string, { cardViews: number; websiteClicks: number }> = {};
+            if (clickError || !clickData || clickData.length === 0) break;
             for (const row of clickData) {
               if (!stats[row.item_id]) stats[row.item_id] = { cardViews: 0, websiteClicks: 0 };
               if (row.type === 'card_view') stats[row.item_id].cardViews++;
               if (row.type === 'website_click') stats[row.item_id].websiteClicks++;
             }
-            itemClickStats = stats;
+            if (clickData.length < CLICK_PAGE_SIZE) break;
           }
+          itemClickStats = stats;
         } catch (eClicks) {
           console.warn('item_clicks table may not exist yet:', eClicks);
         }
@@ -313,10 +362,26 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
       analyticsData = tempAnalytics;
 
-      // 9. Build Executive Insights Hub Data (Human vs Bot, Referrers, MRR, CTR TOP 10, Category & Daily Trends, Resend Bounces)
+      // 9. Build Executive Insights Hub Data (Exact KST-aligned Pure Human & All-Time Cumulative Metrics)
       const botRegex = /bot|crawler|spider|headless|dataprovider|python|curl|ahrefs|semrush|slurp|bingpreview|facebookexternalhit/i;
-      const todayStartForInsights = new Date();
-      todayStartForInsights.setHours(0, 0, 0, 0);
+      const KST_MS_INSIGHTS = 9 * 60 * 60 * 1000;
+      const toKstKeyInsights = (d: Date) => {
+        const k = new Date(d.getTime() + KST_MS_INSIGHTS);
+        return `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, '0')}-${String(k.getUTCDate()).padStart(2, '0')}`;
+      };
+      const todayKstKeyInsights = toKstKeyInsights(new Date());
+
+      // All-time cumulative pure human visitors & views
+      let allTimeHumanViews = 0;
+      const allTimeHumanSessions = new Set<string>();
+      for (const v of rawAllViews) {
+        const ua = (v.user_agent || '').trim();
+        const isBot = !ua || botRegex.test(ua);
+        if (!isBot) {
+          allTimeHumanViews++;
+          if (v.session_id) allTimeHumanSessions.add(v.session_id);
+        }
+      }
 
       let humanViews30d = 0;
       const humanSessions30d = new Set<string>();
@@ -329,7 +394,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
       for (const v of rawRecentViews) {
         const ua = (v.user_agent || '').trim();
-        const isToday = new Date(v.created_at) >= todayStartForInsights;
+        const isToday = toKstKeyInsights(new Date(v.created_at)) === todayKstKeyInsights;
         const isBot = !ua || botRegex.test(ua);
 
         if (isBot) {
@@ -442,39 +507,42 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         }))
         .sort((a, b) => b.count - a.count);
 
-      // Last 14 days new tool submissions + daily human/googlebot sparkline series
+      // Last 14 days new tool submissions + daily human uniques/views & googlebot sparkline series (KST)
       const allSubmittedItems = [...pendingItems, ...approvedItems, ...rejectedItems];
       const dailySubmissions: { date: string; count: number }[] = [];
+      const dailyHumanUniques14d: number[] = [];
       const dailyHumanViews14d: number[] = [];
       const dailyGooglebotViews14d: number[] = [];
+      const nowFor14d = new Date();
       for (let i = 13; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const start = new Date(d);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(d);
-        end.setHours(23, 59, 59, 999);
-        const count = allSubmittedItems.filter((it) => {
-          const cd = new Date(it.created_at);
-          return cd >= start && cd <= end;
-        }).length;
+        const dayDate = new Date(nowFor14d.getTime() - i * 86400000);
+        const key = toKstKeyInsights(dayDate);
+        const [, mStr, dStr] = key.split('-');
+        const count = allSubmittedItems.filter(
+          (it) => toKstKeyInsights(new Date(it.created_at)) === key
+        ).length;
         dailySubmissions.push({
-          date: `${start.getMonth() + 1}/${start.getDate()}`,
+          date: `${Number(mStr)}/${Number(dStr)}`,
           count,
         });
 
-        let dayHuman = 0;
+        let dayHumanViews = 0;
+        const dayHumanSess = new Set<string>();
         let dayGooglebot = 0;
         for (const v of rawRecentViews) {
-          const vd = new Date(v.created_at);
-          if (vd >= start && vd <= end) {
+          if (toKstKeyInsights(new Date(v.created_at)) === key) {
             const ua = (v.user_agent || '').trim();
             const isBot = !ua || botRegex.test(ua);
-            if (!isBot) dayHuman++;
-            else if (/googlebot|googleother/i.test(ua)) dayGooglebot++;
+            if (!isBot) {
+              dayHumanViews++;
+              if (v.session_id) dayHumanSess.add(v.session_id);
+            } else if (/googlebot|googleother/i.test(ua)) {
+              dayGooglebot++;
+            }
           }
         }
-        dailyHumanViews14d.push(dayHuman);
+        dailyHumanUniques14d.push(dayHumanSess.size);
+        dailyHumanViews14d.push(dayHumanViews);
         dailyGooglebotViews14d.push(dayGooglebot);
       }
 
@@ -519,6 +587,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
       insightsData = {
         humanVsBot: {
+          allTimeHumanViews,
+          allTimeHumanUniques: allTimeHumanSessions.size,
           humanViews30d,
           humanUniques30d: humanSessions30d.size,
           todayHumanViews,
@@ -544,6 +614,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         topPerformingTools,
         categoryBreakdown,
         dailySubmissions,
+        dailyHumanUniques14d,
         dailyHumanViews14d,
         dailyGooglebotViews14d,
         totalCardViews,

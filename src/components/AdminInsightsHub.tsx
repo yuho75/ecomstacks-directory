@@ -14,6 +14,8 @@ export interface HealthCheckResult {
 
 export interface AdminInsightsData {
   humanVsBot: {
+    allTimeHumanViews?: number;
+    allTimeHumanUniques?: number;
     humanViews30d: number;
     humanUniques30d: number;
     todayHumanViews: number;
@@ -54,6 +56,7 @@ export interface AdminInsightsData {
     date: string;
     count: number;
   }[];
+  dailyHumanUniques14d?: number[];
   dailyHumanViews14d?: number[];
   dailyGooglebotViews14d?: number[];
   totalCardViews?: number;
@@ -67,6 +70,7 @@ export interface AdminAnalyticsSummary {
   todayViews: number;
   todayUniques: number;
   dailyStats: { date: string; rawDate?: number; views: number; uniques: number }[];
+  dailyStatsHuman?: { date: string; rawDate?: number; views: number; uniques: number }[];
   topPages: { path: string; count: number }[];
   topUserAgents?: { agent: string; count: number }[];
 }
@@ -79,7 +83,7 @@ interface AdminInsightsHubProps {
   onHealthResultsChange: (results: Record<string, HealthCheckResult>) => void;
 }
 
-/** Crisp RouteMux-style burnt-orange SVG sparkline with vertical fade fill */
+/** Crisp burnt-orange SVG sparkline with subtle vertical gradient */
 function MiniSparkline({
   values,
   id,
@@ -115,7 +119,7 @@ function MiniSparkline({
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-[116px] sm:w-[132px] h-[40px] shrink-0 overflow-visible"
+      className="w-[108px] sm:w-[124px] h-[38px] shrink-0 overflow-visible"
       aria-hidden="true"
     >
       <defs>
@@ -137,7 +141,7 @@ function MiniSparkline({
   );
 }
 
-/** Monochrome + ember ring chart matching RouteMux CALL DISTRIBUTION */
+/** Monochrome + ember ring chart for category distribution */
 function CategoryDonut({
   categories,
   total,
@@ -239,6 +243,7 @@ export default function AdminInsightsHub({
   onHealthResultsChange,
 }: AdminInsightsHubProps) {
   const [chartMode, setChartMode] = useState<'traffic' | 'submissions'>('traffic');
+  const [includeBots, setIncludeBots] = useState(false);
   const [trafficRange, setTrafficRange] = useState<7 | 30 | 90 | 180 | 365 | 'all'>(7);
   const [activeRankTab, setActiveRankTab] = useState<'tools' | 'referrers' | 'agents' | 'health'>('tools');
   const [scanning, setScanning] = useState(false);
@@ -252,9 +257,9 @@ export default function AdminInsightsHub({
     topPerformingTools,
     categoryBreakdown,
     dailySubmissions,
+    dailyHumanUniques14d = [],
     dailyHumanViews14d = [],
     dailyGooglebotViews14d = [],
-    totalCardViews = 0,
     totalWebsiteClicks = 0,
     bouncedEmails,
   } = insights;
@@ -263,6 +268,8 @@ export default function AdminInsightsHub({
     100,
     Math.round((revenueStats.totalApproved / revenueStats.earlyBirdLimit) * 100)
   );
+
+  const otherBots30d = Math.max(0, humanVsBot.botViews30d - humanVsBot.googlebotViews30d);
 
   const healthList = Object.values(healthResults);
   const downSites = healthList.filter((r) => r.status === 'down');
@@ -293,7 +300,6 @@ export default function AdminInsightsHub({
   };
 
   // Build sparkline series
-  const totalViewsSpark = (analytics?.dailyStats || []).slice(-14).map((d) => d.views);
   const submissionsSpark = dailySubmissions.map((d) => d.count);
   const cumulativeEarlyBirdSpark = (() => {
     const subSum = submissionsSpark.reduce((a, b) => a + b, 0);
@@ -308,9 +314,13 @@ export default function AdminInsightsHub({
       ? [0, 0, revenueStats.mrr * 0.4, revenueStats.mrr * 0.6, revenueStats.mrr * 0.8, revenueStats.mrr]
       : [0, 0, 0, 0, 0, 0, 0, 0];
 
-  // Aggregate Traffic Bar Chart Data
+  // Aggregate Traffic Bar Chart Data (defaults to Pure Human so Card == Graph 100%!)
   const displayedTrafficStats = (() => {
-    const rawStats = analytics?.dailyStats || [];
+    const rawStats =
+      !includeBots && analytics?.dailyStatsHuman && analytics.dailyStatsHuman.length > 0
+        ? analytics.dailyStatsHuman
+        : analytics?.dailyStats || [];
+
     if (trafficRange === 7 || trafficRange === 30) {
       return rawStats.slice(-trafficRange);
     }
@@ -339,8 +349,8 @@ export default function AdminInsightsHub({
     const monthlyStatsMap: Record<string, { views: number; uniquesSum: number; maxUniques: number }> = {};
     const monthOrder: string[] = [];
     itemsToGroup.forEach((item) => {
-      const d = item.rawDate ? new Date(item.rawDate) : new Date();
-      const monthLabel = `${d.getMonth() + 1}월`;
+      const d = item.rawDate ? new Date(item.rawDate + 9 * 3600 * 1000) : new Date();
+      const monthLabel = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
       if (!monthlyStatsMap[monthLabel]) {
         monthlyStatsMap[monthLabel] = { views: 0, uniquesSum: 0, maxUniques: 0 };
         monthOrder.push(monthLabel);
@@ -362,7 +372,8 @@ export default function AdminInsightsHub({
 
   const maxTrafficViews = Math.max(...displayedTrafficStats.map((s) => s.views), 10);
   const maxDailySub = Math.max(...dailySubmissions.map((d) => d.count), 1);
-  const periodTrafficTotal = displayedTrafficStats.reduce((s, d) => s + d.views, 0);
+  const periodTrafficViews = displayedTrafficStats.reduce((s, d) => s + d.views, 0);
+  const periodTrafficUniquesSum = displayedTrafficStats.reduce((s, d) => s + d.uniques, 0);
   const periodSubsTotal = dailySubmissions.reduce((s, d) => s + d.count, 0);
 
   const maxToolMetric = Math.max(
@@ -386,43 +397,44 @@ export default function AdminInsightsHub({
     '#46464f',
   ];
 
+  const allTimeHumanUniques = humanVsBot.allTimeHumanUniques ?? humanVsBot.humanUniques30d;
+  const allTimeHumanViews = humanVsBot.allTimeHumanViews ?? humanVsBot.humanViews30d;
+
   return (
     <section className="space-y-4 mb-6">
       {/* Top Console Command Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.12]">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-[16px] font-extrabold tracking-[0.12em] uppercase text-white">
             OVERVIEW
           </h2>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-[2px]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-[2px]">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            LIVE TELEMETRY
+            순수 사람 기준 (봇 제외 · 한국시간)
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleRunHealthScan}
-            disabled={scanning}
-            className="inline-flex items-center justify-center gap-1.5 bg-white text-black hover:bg-zinc-200 disabled:opacity-50 px-4 py-2 rounded-[3px] text-[12.5px] font-bold transition-all active:scale-[0.98] cursor-pointer shrink-0 shadow-sm"
-          >
-            {scanning ? (
-              <>
-                <svg className="animate-spin h-4 w-4 text-black" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                <span>전체 사이트 점검 중...</span>
-              </>
-            ) : (
-              <>
-                <span className="material-symbols-outlined text-[16px]">health_and_safety</span>
-                <span>전체 사이트 접속 &amp; 배지 점검</span>
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleRunHealthScan}
+          disabled={scanning}
+          className="inline-flex items-center justify-center gap-1.5 bg-white text-black hover:bg-zinc-200 disabled:opacity-50 px-4 py-2 rounded-[3px] text-[12.5px] font-bold transition-all active:scale-[0.98] cursor-pointer shrink-0 shadow-sm"
+        >
+          {scanning ? (
+            <>
+              <svg className="animate-spin h-4 w-4 text-black" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              <span>전체 사이트 점검 중...</span>
+            </>
+          ) : (
+            <>
+              <span className="material-symbols-outlined text-[16px]">health_and_safety</span>
+              <span>전체 사이트 접속 &amp; 배지 점검</span>
+            </>
+          )}
+        </button>
       </div>
 
       {scanError && (
@@ -431,13 +443,13 @@ export default function AdminInsightsHub({
         </div>
       )}
 
-      {/* 6-Cell Hairline KPI Sparkline Grid */}
+      {/* 6-Cell Clean KPI Grid (1 Main Metric + Cumulative Badge + 1 Clean Line) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[1px] bg-white/[0.12] border border-white/[0.12] rounded-[3px] overflow-hidden">
-        {/* Cell 1: Early Bird Countdown */}
+        {/* Card 1: Early Bird Countdown */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold tracking-wide text-zinc-300">
-              Early Bird → $9.99 유료화
+            <span className="text-[12.5px] font-semibold text-zinc-200">
+              얼리버드 유료화
             </span>
             <span className="text-[11px] font-bold text-[#ff7a45] bg-[#e85d2a]/15 border border-[#e85d2a]/35 px-2 py-0.5 rounded-[2px] tabular-nums">
               {progressPct}%
@@ -450,56 +462,55 @@ export default function AdminInsightsHub({
                   {revenueStats.totalApproved}
                 </span>
                 <span className="text-sm font-semibold text-zinc-400 tabular-nums">
-                  / {revenueStats.earlyBirdLimit}
+                  / {revenueStats.earlyBirdLimit}개
                 </span>
               </div>
               <p className="text-[12.5px] font-medium text-emerald-400 mt-1.5">
                 {revenueStats.earlyBirdRemaining > 0
-                  ? `${revenueStats.earlyBirdRemaining}자리 남음`
-                  : '100개 돌파 · 유료화 활성'}
-                <span className="text-zinc-400 ml-1.5">자동 전환</span>
+                  ? `$9.99 유료화까지 ${revenueStats.earlyBirdRemaining}자리 남음`
+                  : '100개 돌파 · Standard $9.99 활성'}
               </p>
             </div>
             <MiniSparkline values={cumulativeEarlyBirdSpark} id="earlybird" />
           </div>
         </div>
 
-        {/* Cell 2: MRR & Revenue */}
+        {/* Card 2: MRR & Revenue */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold tracking-wide text-zinc-300">
-              월 반복 수익 (MRR)
+            <span className="text-[12.5px] font-semibold text-zinc-200">
+              월 매출 (MRR)
             </span>
-            <span className="text-[12px] font-semibold text-zinc-300 tabular-nums">
-              ARR ${revenueStats.arr.toFixed(0)}
+            <span className="text-[11.5px] font-semibold text-zinc-300 bg-white/[0.06] border border-white/[0.1] px-2 py-0.5 rounded-[2px] tabular-nums">
+              연 환산 ${revenueStats.arr.toFixed(0)}
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
             <div>
-              <div className="flex items-baseline gap-1.5">
+              <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
                   ${revenueStats.mrr.toFixed(0)}
                 </span>
-                <span className="text-sm font-medium text-zinc-400">/mo</span>
+                <span className="text-sm font-medium text-zinc-400">/월</span>
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
                 구독 <strong className="text-white">{revenueStats.activeFeaturedSubs + revenueStats.activePremiumSubs}건</strong>
                 <span className="text-zinc-500 mx-1.5">·</span>
-                단건 <strong className="text-white">${revenueStats.oneTimeRevenue.toFixed(2)}</strong> ({revenueStats.paidStandardCount}건)
+                단건 <strong className="text-white">${revenueStats.oneTimeRevenue.toFixed(2)}</strong>
               </p>
             </div>
             <MiniSparkline values={revenueSpark} id="mrr" />
           </div>
         </div>
 
-        {/* Cell 3: Pure Human Visitors (30d) */}
+        {/* Card 3: Pure Human Visitors (30d + All-Time Cumulative) */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold tracking-wide text-zinc-300">
-              순수 사람 방문자 (30일)
+            <span className="text-[12.5px] font-semibold text-zinc-200">
+              방문자 (최근 30일)
             </span>
-            <span className="text-[12px] font-medium text-zinc-300 tabular-nums">
-              {humanVsBot.humanViews30d.toLocaleString()} views
+            <span className="text-[11.5px] font-semibold text-zinc-200 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
+              누적 {allTimeHumanUniques.toLocaleString()}명
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
@@ -510,23 +521,55 @@ export default function AdminInsightsHub({
                 </span>
                 <span className="text-sm font-medium text-zinc-300">명</span>
               </div>
-              <p className="text-[12.5px] font-medium text-emerald-400 mt-1.5 tabular-nums">
-                오늘 +{humanVsBot.todayHumanUniques}명
-                <span className="text-zinc-300 ml-1.5">({humanVsBot.todayHumanViews}뷰)</span>
+              <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
+                오늘 <strong className="text-emerald-400">{humanVsBot.todayHumanUniques}명</strong>
+                <span className="text-zinc-500 mx-1.5">·</span>
+                봇 제외 순수 사람
               </p>
             </div>
-            <MiniSparkline values={dailyHumanViews14d} id="humans" />
+            <MiniSparkline
+              values={dailyHumanUniques14d.length >= 2 ? dailyHumanUniques14d : dailyHumanViews14d}
+              id="humans-uniques"
+            />
           </div>
         </div>
 
-        {/* Cell 4: Googlebot Crawls (30d) */}
+        {/* Card 4: Pure Human Pageviews (30d + All-Time Cumulative + Outbound Clicks) */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold tracking-wide text-zinc-300">
-              Googlebot 크롤링 (30일)
+            <span className="text-[12.5px] font-semibold text-zinc-200">
+              조회수 (최근 30일)
             </span>
-            <span className="text-[12px] font-medium text-zinc-300 tabular-nums">
-              전체 봇 {humanVsBot.botViews30d.toLocaleString()}
+            <span className="text-[11.5px] font-semibold text-zinc-200 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
+              누적 {allTimeHumanViews.toLocaleString()}회
+            </span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
+                  {humanVsBot.humanViews30d.toLocaleString()}
+                </span>
+                <span className="text-sm font-medium text-zinc-300">회</span>
+              </div>
+              <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
+                오늘 <strong className="text-emerald-400">{humanVsBot.todayHumanViews}회</strong>
+                <span className="text-zinc-500 mx-1.5">·</span>
+                외부 클릭 누적 <strong className="text-[#ff8b5e]">{totalWebsiteClicks.toLocaleString()}회</strong>
+              </p>
+            </div>
+            <MiniSparkline values={dailyHumanViews14d} id="humans-views" />
+          </div>
+        </div>
+
+        {/* Card 5: Googlebot Crawls (30d) */}
+        <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12.5px] font-semibold text-zinc-200">
+              구글봇 크롤링 (30일)
+            </span>
+            <span className="text-[11.5px] font-medium text-zinc-300 tabular-nums">
+              기타 봇 {otherBots30d.toLocaleString()}회
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
@@ -535,50 +578,23 @@ export default function AdminInsightsHub({
                 <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
                   {humanVsBot.googlebotViews30d.toLocaleString()}
                 </span>
-                <span className="text-sm font-medium text-zinc-400">hits</span>
+                <span className="text-sm font-medium text-zinc-300">회</span>
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
                 오늘 <strong className="text-sky-400">{humanVsBot.todayGooglebotViews}회</strong>
-                <span className="text-zinc-400 ml-1.5">SEO 인덱싱</span>
+                <span className="text-zinc-500 mx-1.5">·</span>
+                구글 검색 수집
               </p>
             </div>
             <MiniSparkline values={dailyGooglebotViews14d} id="googlebot" />
           </div>
         </div>
 
-        {/* Cell 5: Total Pageviews & Outbound Clicks */}
+        {/* Card 6: Site Health, Badges & Bounces */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold tracking-wide text-zinc-300">
-              누적 페이지뷰 &amp; 클릭
-            </span>
-            <span className="text-[12px] font-medium text-zinc-300 tabular-nums">
-              오늘 {analytics?.todayViews?.toLocaleString() ?? 0}뷰
-            </span>
-          </div>
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
-                  {(analytics?.totalViews || 0).toLocaleString()}
-                </span>
-                <span className="text-sm font-medium text-zinc-400">PV</span>
-              </div>
-              <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
-                카드조회 <strong className="text-white">{totalCardViews.toLocaleString()}</strong>
-                <span className="text-zinc-500 mx-1.5">·</span>
-                방문 <strong className="text-emerald-400">{totalWebsiteClicks.toLocaleString()}</strong>
-              </p>
-            </div>
-            <MiniSparkline values={totalViewsSpark} id="pageviews" />
-          </div>
-        </div>
-
-        {/* Cell 6: Site Health, Badges & Bounces */}
-        <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold tracking-wide text-zinc-300">
-              품질 · 배지 · 메일 반송
+            <span className="text-[12.5px] font-semibold text-zinc-200">
+              사이트 점검 · 메일 반송
             </span>
             <button
               type="button"
@@ -626,13 +642,13 @@ export default function AdminInsightsHub({
 
       {/* Middle 2-Column Visualization Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left: Monochrome White Bar Chart */}
+        {/* Left: Monochrome Bar Chart (100% synced to Pure Human by default) */}
         <div className="lg:col-span-8 bg-[#0e0e11] border border-white/[0.12] rounded-[3px] p-5 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <div className="flex items-center gap-3">
-                <h3 className="text-[13.5px] font-bold uppercase tracking-[0.08em] text-white">
-                  {chartMode === 'traffic' ? 'TRAFFIC TREND' : 'SUBMISSION TREND (14D)'}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="text-[13.5px] font-bold uppercase tracking-[0.06em] text-white">
+                  {chartMode === 'traffic' ? '일별 트래픽 추이' : '최근 14일 신규 툴 등록'}
                 </h3>
                 <div className="inline-flex border border-white/[0.14] rounded-[2px] overflow-hidden">
                   <button
@@ -658,10 +674,25 @@ export default function AdminInsightsHub({
                     신규등록
                   </button>
                 </div>
+
+                {chartMode === 'traffic' && (
+                  <button
+                    type="button"
+                    onClick={() => setIncludeBots((prev) => !prev)}
+                    className={`px-2 py-1 text-[11px] font-semibold rounded-[2px] border transition-colors cursor-pointer ${
+                      includeBots
+                        ? 'bg-sky-500/20 text-sky-200 border-sky-500/40'
+                        : 'bg-white/[0.04] text-zinc-400 border-white/[0.12] hover:text-zinc-200'
+                    }`}
+                    title="기본값은 위 카드와 동일한 순수 사람 기준입니다. 클릭하면 봇 포함 전체 기록을 볼 수 있습니다."
+                  >
+                    {includeBots ? '봇 포함 중' : '봇 제외 (기본)'}
+                  </button>
+                )}
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1 tabular-nums">
                 {chartMode === 'traffic'
-                  ? `기간 합계 ${periodTrafficTotal.toLocaleString()} views`
+                  ? `기간 합계 조회수 ${periodTrafficViews.toLocaleString()}회 · 일별 방문자 합 ${periodTrafficUniquesSum.toLocaleString()}명`
                   : `최근 14일 합계 ${periodSubsTotal.toLocaleString()}개 등록`}
               </p>
             </div>
@@ -710,7 +741,7 @@ export default function AdminInsightsHub({
                   <div key={idx} className="relative z-10 flex-1 flex flex-col items-center h-full justify-end group">
                     <div className="absolute bottom-full mb-1.5 bg-[#18181d] border border-white/20 text-white text-[11.5px] font-medium rounded-[3px] px-2.5 py-1.5 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30 tabular-nums">
                       <div className="text-[#ff7a45] font-bold">{stat.date}</div>
-                      <div>조회 {stat.views} · 방문자 {stat.uniques}</div>
+                      <div>조회수 {stat.views}회 · 방문자 {stat.uniques}명</div>
                     </div>
 
                     <div className="w-full flex justify-center items-end flex-1 px-[1px]">
@@ -774,14 +805,14 @@ export default function AdminInsightsHub({
           )}
 
           {chartMode === 'traffic' && (
-            <div className="flex items-center justify-end gap-5 mt-3 text-[11.5px] font-medium text-zinc-300">
+            <div className="flex items-center justify-end gap-5 mt-3 text-[12px] font-medium text-zinc-300">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 bg-zinc-100 inline-block" />
-                페이지뷰 (PV)
+                조회수 (회)
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 bg-[#f06a35] inline-block" />
-                고유 방문자 (UV)
+                방문자 (명)
               </span>
             </div>
           )}
@@ -790,11 +821,11 @@ export default function AdminInsightsHub({
         {/* Right: Category Distribution Donut Ring Chart */}
         <div className="lg:col-span-4 bg-[#0e0e11] border border-white/[0.12] rounded-[3px] p-5 flex flex-col justify-between">
           <div>
-            <h3 className="text-[13.5px] font-bold uppercase tracking-[0.08em] text-white">
-              CATEGORY DISTRIBUTION
+            <h3 className="text-[13.5px] font-bold uppercase tracking-[0.06em] text-white">
+              카테고리 분포
             </h3>
             <p className="text-[12.5px] text-zinc-300 mt-1">
-              승인된 툴 총 {revenueStats.totalApproved}개 분포
+              승인된 툴 총 {revenueStats.totalApproved}개
             </p>
           </div>
           <CategoryDonut
@@ -812,17 +843,17 @@ export default function AdminInsightsHub({
       <div className="bg-[#0e0e11] border border-white/[0.12] rounded-[3px] p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-white/[0.1]">
           <div>
-            <h3 className="text-[14px] font-bold uppercase tracking-[0.06em] text-white">
-              {activeRankTab === 'tools' && 'TOOL RANKING & CTR (TOP 10)'}
-              {activeRankTab === 'referrers' && 'TOP REFERRERS (30D HUMAN)'}
-              {activeRankTab === 'agents' && 'VISITOR DEVICES & USER-AGENTS'}
-              {activeRankTab === 'health' && 'SITE HEALTH · BADGES · RESEND BOUNCES'}
+            <h3 className="text-[14px] font-bold text-white">
+              {activeRankTab === 'tools' && '인기 툴 TOP 10 (조회수 · 외부 클릭)'}
+              {activeRankTab === 'referrers' && '유입 경로 순위 (최근 30일 순수 사람)'}
+              {activeRankTab === 'agents' && '방문자 기기 / 브라우저'}
+              {activeRankTab === 'health' && '사이트 점검 · 배지 · 메일 반송'}
             </h3>
             <p className="text-[12.5px] text-zinc-300 mt-1">
-              {activeRankTab === 'tools' && '업셀링 타깃 후보 · 상세 조회 대비 외부 사이트 클릭 전환율'}
-              {activeRankTab === 'referrers' && '최근 30일 순수 사람 트래픽 기준 외부 유입 도메인 순위'}
-              {activeRankTab === 'agents' && '접속 브라우저 및 크롤러 분포'}
-              {activeRankTab === 'health' && '죽은 링크 감지, 역백링크 공식 배지 설치 툴, Resend 반송 이메일'}
+              {activeRankTab === 'tools' && '업셀링 타깃 후보 · 상세 조회 대비 툴 공식 홈페이지 외부 클릭 비율'}
+              {activeRankTab === 'referrers' && '최근 30일 순수 사람 기준 외부 유입 도메인 순위'}
+              {activeRankTab === 'agents' && '최근 30일 접속 브라우저 및 크롤러 분포'}
+              {activeRankTab === 'health' && '죽은 링크 감지, 공식 배지 설치 툴, Resend 반송 이메일'}
             </p>
           </div>
 
@@ -916,7 +947,7 @@ export default function AdminInsightsHub({
                 );
               })}
               <p className="text-[11.5px] text-zinc-400 pt-2 text-right">
-                * 표기 순서: 상세조회 / 사이트방문 · 클릭전환율(CTR)
+                * 표기 순서: 상세 조회 / 외부 클릭 · 클릭률(CTR)
               </p>
             </div>
           )
