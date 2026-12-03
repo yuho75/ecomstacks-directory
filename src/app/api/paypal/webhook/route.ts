@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { PAYPAL_PREMIUM_ANNUAL_PLAN_ID } from '@/lib/paypalPlans';
 
 export async function POST(request: Request) {
   try {
@@ -36,13 +37,18 @@ export async function POST(request: Request) {
     let updateFields: any = {};
 
     switch (eventType) {
-      case 'BILLING.SUBSCRIPTION.ACTIVATED':
+      case 'BILLING.SUBSCRIPTION.ACTIVATED': {
+        const activatedTier =
+          resource.plan_id === PAYPAL_PREMIUM_ANNUAL_PLAN_ID || item.tier === 'premium'
+            ? 'premium'
+            : 'featured';
         updateFields = {
           subscription_status: 'active',
-          tier: 'featured'
+          tier: activatedTier
         };
-        console.log(`✅ Subscription ${subscriptionId} is ACTIVATED. Upgraded ${item.title} to Featured.`);
+        console.log(`✅ Subscription ${subscriptionId} is ACTIVATED. Upgraded ${item.title} to ${activatedTier}.`);
         break;
+      }
 
       case 'BILLING.SUBSCRIPTION.CANCELLED':
         // When cancelled, we mark subscription_status as cancelled and demote the tool tier back to standard

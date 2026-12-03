@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { PAYPAL_PREMIUM_ANNUAL_PLAN_ID } from '@/lib/paypalPlans';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { subscriptionId, itemId } = body;
+    const { subscriptionId, itemId, tier: requestedTier } = body;
 
     if (!subscriptionId || !itemId) {
       return NextResponse.json({ error: 'Subscription ID and Item ID are required.' }, { status: 400 });
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
             status: 'pending',
             paypal_subscription_id: subscriptionId,
             subscription_status: 'active',
-            tier: 'featured'
+            tier: requestedTier === 'premium' ? 'premium' : 'featured'
           })
           .eq('id', itemId);
       }
@@ -87,14 +88,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Subscription is not active. Status: ${status}` }, { status: 400 });
     }
 
-    // 3. Update Supabase with verified subscription details
+    // 3. Determine exact verified tier from PayPal's subscription plan_id
+    const verifiedTier =
+      subscription.plan_id === PAYPAL_PREMIUM_ANNUAL_PLAN_ID ? 'premium' : 'featured';
+
+    // Update Supabase with verified subscription details
     const { data: dbData, error: dbError } = await supabaseAdmin
       .from('items')
       .update({
         paypal_subscription_id: subscriptionId,
         subscription_status: 'active',
         status: 'pending', // Move to admin pending queue for review
-        tier: 'featured'   // Upgrade to featured plan
+        tier: verifiedTier
       })
       .eq('id', itemId)
       .select('email, title, tier')

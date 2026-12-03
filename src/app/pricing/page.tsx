@@ -9,12 +9,11 @@ export const revalidate = 0;
 
 export const metadata = {
   title: 'Pricing - EcomStacks',
-  description: 'Simple, transparent pricing to list your e-commerce tool on EcomStacks directory.',
+  description: 'Simple, transparent pricing to list your AI & e-commerce tool on EcomStacks directory.',
 };
 
 export default async function PricingPage() {
   const earlyBird = await getEarlyBirdStatus();
-  const isPaypalEnabled = process.env.NEXT_PUBLIC_PAYPAL_ENABLED === 'true';
 
   return (
     <div className="min-h-screen bg-surface flex flex-col">
@@ -31,7 +30,7 @@ export default async function PricingPage() {
             Boost Your Google SEO with a High-Quality Backlink
           </h1>
           <p className="text-lg text-on-surface-variant leading-relaxed">
-            Submit your indie project to our niche directory. Get a permanent Do-Follow backlink, rank higher on Google, and get discovered by e-commerce founders instantly. Cheaper than a single Facebook Ad click.
+            Submit your project to our curated directory. Get a permanent Do-Follow backlink, rank higher on Google, and get discovered by e-commerce founders and builders instantly.
           </p>
 
           {earlyBird.isEarlyBirdActive ? (
@@ -57,7 +56,7 @@ export default async function PricingPage() {
         {/* Pricing Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl">
 
-          {/* ── Standard ── */}
+          {/* ── Standard ($9.99 one-time) ── */}
           <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-8 flex flex-col hover:border-outline transition-colors relative">
             {earlyBird.isEarlyBirdActive ? (
               <div className="absolute -top-3 left-8 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
@@ -65,12 +64,12 @@ export default async function PricingPage() {
               </div>
             ) : (
               <div className="absolute -top-3 left-8 bg-neutral-800 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
-                Standard
+                One-Time
               </div>
             )}
             <h3 className="text-xl font-bold text-on-surface mb-2">Standard</h3>
             <p className="text-on-surface-variant text-sm mb-6 h-10">
-              Permanent directory listing for early-stage tools.
+              Permanent directory listing and Do-Follow backlink.
             </p>
 
             {earlyBird.isEarlyBirdActive ? (
@@ -95,7 +94,7 @@ export default async function PricingPage() {
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-green-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">Boost Domain Authority (SEO)</span>
+                <span className="text-sm text-on-surface">Dedicated SEO Review &amp; Alternatives Page</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-green-500 text-[20px]">check_circle</span>
@@ -113,37 +112,38 @@ export default async function PricingPage() {
             </Link>
           </div>
 
-          {/* ── Featured ── */}
+          {/* ── Featured ($19 / month, auto-renewing) ── */}
           <div className="bg-primary/5 border-2 border-primary rounded-3xl p-8 flex flex-col relative transform md:-translate-y-4 shadow-xl">
             <div className="absolute -top-4 inset-x-0 flex justify-center">
               <span className="bg-primary text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-sm">
-                Most Popular
+                Most Popular · Early Bird Rate
               </span>
             </div>
             <h3 className="text-xl font-bold text-primary mb-2">Featured</h3>
             <p className="text-on-surface-variant text-sm mb-6 h-10">
-              Max visibility to drive immediate traffic and signups.
+              Max visibility at the top of homepage &amp; category pages.
             </p>
-            <div className="mb-6">
-              <span className="text-4xl font-extrabold text-on-surface">$49</span>
-              <span className="text-on-surface-variant ml-2">/ month</span>
+            <div className="mb-6 flex items-baseline gap-2">
+              <span className="text-4xl font-extrabold text-on-surface">$19</span>
+              <span className="text-on-surface-variant line-through text-base">$49</span>
+              <span className="text-on-surface-variant text-sm font-medium">/ month</span>
             </div>
             <ul className="space-y-4 mb-8 flex-1">
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Pinned to top of homepage</span>
+                <span className="text-sm text-on-surface font-medium">Pinned 2× wide card at top of homepage</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Instant Targeted Traffic</span>
+                <span className="text-sm text-on-surface font-medium">Top priority placement on Category SEO pages</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Approval &amp; Indexing in 24 hours</span>
+                <span className="text-sm text-on-surface font-medium">Priority Approval &amp; Indexing in 24 hours</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-medium">Premium Do-Follow SEO value</span>
+                <span className="text-sm text-on-surface font-medium">Permanent Do-Follow SEO value · Cancel anytime</span>
               </li>
             </ul>
 
@@ -151,40 +151,43 @@ export default async function PricingPage() {
               href="/?submit=true&tier=featured"
               className="w-full py-3 rounded-xl bg-primary text-white font-bold text-center transition-colors hover:brightness-110 active:scale-95 shadow-md"
             >
-              Get Featured — $49/mo
+              Get Featured — $19/mo
             </Link>
           </div>
 
-          {/* ── Premium Launch ── */}
-          <div
-            className={`bg-surface-container-lowest border border-outline-variant rounded-3xl p-8 flex flex-col hover:border-outline transition-colors relative ${
-              !isPaypalEnabled ? 'opacity-75' : ''
-            }`}
-          >
-            <h3 className="text-xl font-bold text-on-surface mb-2">Premium Launch</h3>
-            <p className="text-on-surface-variant text-sm mb-6 h-10">
-              The ultimate launch package for serious software companies.
-            </p>
-            <div className="mb-6">
-              <span className="text-4xl font-extrabold text-on-surface">$199</span>
-              <span className="text-on-surface-variant ml-2">one-time</span>
+          {/* ── Premium Annual ($149 / year, auto-renewing) ── */}
+          <div className="bg-surface-container-lowest border-2 border-amber-500/40 rounded-3xl p-8 flex flex-col hover:border-amber-500 transition-colors relative shadow-sm">
+            <div className="absolute -top-3 left-8 bg-amber-500 text-amber-950 text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">
+              Best Value · Save 35%
             </div>
+            <h3 className="text-xl font-bold text-on-surface mb-2">Premium Annual</h3>
+            <p className="text-on-surface-variant text-sm mb-6 h-10">
+              Year-round gold sponsor placement for growing brands.
+            </p>
+            <div className="mb-2 flex items-baseline gap-2">
+              <span className="text-4xl font-extrabold text-on-surface">$149</span>
+              <span className="text-on-surface-variant line-through text-base">$228</span>
+              <span className="text-on-surface-variant text-sm font-medium">/ year</span>
+            </div>
+            <p className="text-xs font-semibold text-amber-700 mb-5">
+              Only $12.42/mo billed yearly · Cancel anytime
+            </p>
             <ul className="space-y-4 mb-8 flex-1">
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">Dedicated Newsletter Shoutout</span>
+                <span className="text-sm text-on-surface font-bold">Gold Diamond 2× Wide Sponsor Card</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">Twitter &amp; LinkedIn Promotion</span>
+                <span className="text-sm text-on-surface">12 Months of Pinned Homepage &amp; Category Placement</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">1 Month Featured Placement</span>
+                <span className="text-sm text-on-surface">Everything in Featured (Save $79/year)</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface">Everything in Featured</span>
+                <span className="text-sm text-on-surface">Permanent Do-Follow listing even if canceled</span>
               </li>
             </ul>
 
@@ -192,7 +195,7 @@ export default async function PricingPage() {
               href="/?submit=true&tier=premium"
               className="w-full py-3 rounded-xl bg-on-surface text-surface font-bold text-center transition-colors hover:brightness-90 active:scale-95 shadow-md"
             >
-              Launch Premium — $199 (One-time)
+              Go Premium Annual — $149/yr
             </Link>
           </div>
 
@@ -202,11 +205,11 @@ export default async function PricingPage() {
         <div className="mt-16 max-w-2xl text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
           {earlyBird.isEarlyBirdActive ? (
             <p className="text-on-surface-variant text-sm">
-              ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for the first 100 tools (currently <strong>{earlyBird.totalApproved}/100 claimed</strong>, only <strong>{earlyBird.remaining} spots left</strong>). Once 100 approved tools are reached, Standard automatically transitions to $9.99 one-time. Featured &amp; Premium plans are available for immediate top placement and multi-channel reach.
+              ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for the first 100 tools (currently <strong>{earlyBird.totalApproved}/100 claimed</strong>, only <strong>{earlyBird.remaining} spots left</strong>). Once 100 approved tools are reached, Standard automatically transitions to $9.99 one-time. Featured ($19/mo) &amp; Premium Annual ($149/yr) subscriptions renew automatically and can be canceled anytime.
             </p>
           ) : (
             <p className="text-on-surface-variant text-sm">
-              ⚡ <strong>Standard Phase:</strong> Standard listings are $9.99 one-time. Featured &amp; Premium plans are available for immediate top placement and multi-channel reach.
+              ⚡ <strong>Transparent Billing:</strong> Standard listings are $9.99 one-time forever. Featured ($19/mo) &amp; Premium Annual ($149/yr) renew automatically via PayPal and can be canceled anytime — your permanent Standard listing always remains live.
             </p>
           )}
         </div>

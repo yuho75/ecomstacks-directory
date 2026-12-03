@@ -2,6 +2,10 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
+import {
+  PAYPAL_FEATURED_MONTHLY_PLAN_ID,
+  PAYPAL_PREMIUM_ANNUAL_PLAN_ID,
+} from '@/lib/paypalPlans';
 
 type Tier = 'standard' | 'featured' | 'premium';
 
@@ -14,20 +18,20 @@ interface SubmissionModalProps {
 
 const TIER_PRICES: Record<Tier, string> = {
   standard: '9.99',
-  featured: '49',
-  premium: '199',
+  featured: '19',
+  premium: '149',
 };
 
 const TIER_LABELS: Record<Tier, string> = {
   standard: 'Standard Listing',
-  featured: 'Featured Placement',
-  premium: 'Premium Launch',
+  featured: 'Featured Monthly',
+  premium: 'Premium Annual',
 };
 
 const TIER_DESCRIPTIONS: Record<Tier, string> = {
-  standard: 'Permanent directory listing.',
-  featured: 'Pinned to top for 30 days.',
-  premium: 'Newsletter + Social + 1-Month Featured.',
+  standard: 'Permanent directory listing + Do-Follow backlink.',
+  featured: 'Pinned 2× wide card at top of homepage & category.',
+  premium: 'Gold Diamond 2× card + all Featured benefits (Save 35%).',
 };
 
 export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTier }: SubmissionModalProps) {
@@ -444,7 +448,7 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                     </div>
                   </div>
 
-                  {/* ── Featured ($49 / mo) ── */}
+                  {/* ── Featured ($19 / mo) ── */}
                   <div
                     id="plan-featured"
                     onClick={() => setTier('featured')}
@@ -473,37 +477,48 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="font-label-lg text-primary text-[16px]">${TIER_PRICES.featured}</span>
+                      <div className="flex items-center gap-xs justify-end">
+                        <span className="font-label-lg text-primary text-[16px]">${TIER_PRICES.featured}</span>
+                        <span className="text-[11px] text-on-surface-variant line-through">$49</span>
+                      </div>
                       <p className="text-[10px] text-on-surface-variant font-medium">/ month</p>
                     </div>
                   </div>
 
-                  {/* ── Premium Launch ($199 one-time) ── */}
+                  {/* ── Premium Annual ($149 / year) ── */}
                   <div
                     id="plan-premium"
                     onClick={() => setTier('premium')}
                     className={`relative flex items-center justify-between p-md border rounded-xl cursor-pointer transition-all ${
                       tier === 'premium'
-                        ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                        ? 'border-amber-500 bg-amber-500/5 ring-1 ring-amber-500'
                         : 'border-outline-variant hover:border-outline'
                     }`}
                   >
                     <div className="flex items-center gap-sm">
                       <div
                         className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                          tier === 'premium' ? 'border-primary' : 'border-outline-variant'
+                          tier === 'premium' ? 'border-amber-600' : 'border-outline-variant'
                         }`}
                       >
-                        {tier === 'premium' && <div className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                        {tier === 'premium' && <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />}
                       </div>
                       <div>
-                        <p className="font-label-md text-on-surface text-[15px]">{TIER_LABELS.premium}</p>
+                        <div className="flex items-center gap-xs">
+                          <p className="font-label-md text-on-surface text-[15px]">{TIER_LABELS.premium}</p>
+                          <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                            Save 35%
+                          </span>
+                        </div>
                         <p className="font-body-sm text-on-surface-variant">{TIER_DESCRIPTIONS.premium}</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="font-label-lg text-primary text-[16px]">${TIER_PRICES.premium}</span>
-                      <p className="text-[10px] text-on-surface-variant font-medium">one-time</p>
+                      <div className="flex items-center gap-xs justify-end">
+                        <span className="font-label-lg text-primary text-[16px]">${TIER_PRICES.premium}</span>
+                        <span className="text-[11px] text-on-surface-variant line-through">$228</span>
+                      </div>
+                      <p className="text-[10px] text-on-surface-variant font-medium">/ year</p>
                     </div>
                   </div>
                 </div>
@@ -523,12 +538,17 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                     <p className="text-center font-label-sm text-on-surface-variant text-[13px]">
                       You will be charged{' '}
                       <strong className="text-primary">${TIER_PRICES[tier]}</strong>{' '}
-                      {tier === 'featured' ? '/month (Auto-renewing)' : 'one-time'} via PayPal.
+                      {tier === 'featured'
+                        ? '/month (Auto-renewing, cancel anytime)'
+                        : tier === 'premium'
+                          ? '/year (Auto-renewing, cancel anytime)'
+                          : 'one-time'}{' '}
+                      via PayPal.
                     </p>
-                    {tier === 'featured' ? (
-                      /* ── FEATURED SUBSCRIPTION BUTTON (PayPal + Credit Card) ── */
+                    {tier === 'featured' || tier === 'premium' ? (
+                      /* ── SUBSCRIPTION BUTTON (Featured $19/mo or Premium $149/yr) ── */
                       <PayPalScriptProvider
-                        key="paypal-provider-featured"
+                        key={`paypal-subscription-${tier}`}
                         options={{
                           clientId: paypalClientId || 'AfXBdycqOn5vDKspK0zxlW1zp9QMbOIKscSf6amwWBi49bQ2Dk1Hvez42dWRyX-Kql5SoN9ITBD1Eie5',
                           currency: 'USD',
@@ -564,14 +584,19 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                               // Save database ID in ref
                               currentItemIdRef.current = resData.supabaseItemId;
 
+                              const selectedPlanId =
+                                tier === 'premium'
+                                  ? PAYPAL_PREMIUM_ANNUAL_PLAN_ID
+                                  : PAYPAL_FEATURED_MONTHLY_PLAN_ID;
+
                               return actions.subscription.create({
-                                plan_id: process.env.NEXT_PUBLIC_PAYPAL_FEATURED_PLAN_ID || 'P-0RC15485C6868312TNIKSSHI',
+                                plan_id: selectedPlanId,
                                 application_context: {
                                   brand_name: 'EcomStacks',
                                   shipping_preference: 'NO_SHIPPING',
                                   user_action: 'SUBSCRIBE_NOW',
-                                  return_url: 'https://ecomstacks.com',
-                                  cancel_url: 'https://ecomstacks.com',
+                                  return_url: 'https://ecomstacksdirectory.com',
+                                  cancel_url: 'https://ecomstacksdirectory.com',
                                 },
                               });
                             } catch (err: any) {
@@ -591,6 +616,7 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                                 body: JSON.stringify({
                                   subscriptionId: subId,
                                   itemId,
+                                  tier,
                                 }),
                               });
                               const resData = await res.json();

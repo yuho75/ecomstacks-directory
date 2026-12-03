@@ -114,20 +114,18 @@ export async function POST(request: Request) {
     const authData = await authRes.json();
     const accessToken = authData.access_token;
 
-    // 3. For Featured tier, it is a subscription managed via PayPal Subscriptions API (using Plan ID).
-    // Return item ID immediately so client can launch subscription approval.
-    if (tier === 'featured') {
+    // 3. For Featured ($19/mo) and Premium Annual ($149/yr), both are auto-renewing PayPal Subscriptions.
+    // Return item ID immediately so client can launch subscription approval with the matching Plan ID.
+    if (tier === 'featured' || tier === 'premium') {
       return NextResponse.json({
         id: `sub_init_${Date.now()}`,
         supabaseItemId: item.id
       });
     }
 
-    // 4. For Standard (post-100 items paid) or Premium tier, create PayPal one-time checkout order
-    const price = tier === 'standard' ? '9.99' : '199.00';
-    const tierDescription = tier === 'standard'
-      ? `EcomStacks Directory Standard Permanent Listing: ${title}`
-      : `EcomStacks Platform Premium Launch package: ${title}`;
+    // 4. For Standard (post-100 items paid), create PayPal $9.99 one-time checkout order
+    const price = '9.99';
+    const tierDescription = `EcomStacks Directory Standard Permanent Listing: ${title}`;
 
     const orderRes = await fetch(`${apiUrl}/v2/checkout/orders`, {
       method: 'POST',
