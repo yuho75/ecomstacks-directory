@@ -371,15 +371,22 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       };
       const todayKstKeyInsights = toKstKeyInsights(new Date());
 
-      // All-time cumulative pure human visitors & views
+      // All-time cumulative pure human visitors/views & cumulative Googlebot/other bot crawls
       let allTimeHumanViews = 0;
       const allTimeHumanSessions = new Set<string>();
+      let allTimeGooglebotViews = 0;
+      let allTimeBotViews = 0;
       for (const v of rawAllViews) {
         const ua = (v.user_agent || '').trim();
         const isBot = !ua || botRegex.test(ua);
         if (!isBot) {
           allTimeHumanViews++;
           if (v.session_id) allTimeHumanSessions.add(v.session_id);
+        } else {
+          allTimeBotViews++;
+          if (/googlebot|googleother/i.test(ua)) {
+            allTimeGooglebotViews++;
+          }
         }
       }
 
@@ -589,6 +596,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         humanVsBot: {
           allTimeHumanViews,
           allTimeHumanUniques: allTimeHumanSessions.size,
+          allTimeGooglebotViews,
+          allTimeBotViews,
           humanViews30d,
           humanUniques30d: humanSessions30d.size,
           todayHumanViews,

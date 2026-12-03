@@ -16,6 +16,8 @@ export interface AdminInsightsData {
   humanVsBot: {
     allTimeHumanViews?: number;
     allTimeHumanUniques?: number;
+    allTimeGooglebotViews?: number;
+    allTimeBotViews?: number;
     humanViews30d: number;
     humanUniques30d: number;
     todayHumanViews: number;
@@ -269,7 +271,11 @@ export default function AdminInsightsHub({
     Math.round((revenueStats.totalApproved / revenueStats.earlyBirdLimit) * 100)
   );
 
-  const otherBots30d = Math.max(0, humanVsBot.botViews30d - humanVsBot.googlebotViews30d);
+  const allTimeGooglebot = humanVsBot.allTimeGooglebotViews ?? humanVsBot.googlebotViews30d;
+  const allTimeOtherBots = Math.max(
+    0,
+    (humanVsBot.allTimeBotViews ?? humanVsBot.botViews30d) - allTimeGooglebot
+  );
 
   const healthList = Object.values(healthResults);
   const downSites = healthList.filter((r) => r.status === 'down');
@@ -558,28 +564,26 @@ export default function AdminInsightsHub({
           </div>
         </div>
 
-        {/* Card 5: Googlebot Crawls (30d) */}
+        {/* Card 5: Total Cumulative Googlebot Crawls + Today */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-zinc-200">
-              구글봇 크롤링 (30일)
+              누적 구글봇 크롤링
             </span>
-            <span className="text-[11.5px] font-medium text-zinc-300 tabular-nums">
-              기타 봇 {otherBots30d.toLocaleString()}회
+            <span className="text-[11px] font-medium text-zinc-300 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
+              기타 봇 {allTimeOtherBots.toLocaleString()}회
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
-                  {humanVsBot.googlebotViews30d.toLocaleString()}
+                  {allTimeGooglebot.toLocaleString()}
                 </span>
                 <span className="text-sm font-medium text-zinc-300">회</span>
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
-                오늘 <strong className="text-sky-400">{humanVsBot.todayGooglebotViews}회</strong>
-                <span className="text-zinc-500 mx-1.5">·</span>
-                구글 검색 수집
+                오늘 <strong className="text-sky-400">+{humanVsBot.todayGooglebotViews.toLocaleString()}회</strong>
               </p>
             </div>
             <MiniSparkline values={dailyGooglebotViews14d} id="googlebot" />
