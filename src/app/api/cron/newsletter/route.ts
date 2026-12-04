@@ -7,6 +7,8 @@ const resendApiKey = process.env.RESEND_API_KEY || fallbackResendKey;
 const resend = new Resend(resendApiKey);
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 export async function GET(request: Request) {
   try {
@@ -14,6 +16,7 @@ export async function GET(request: Request) {
     const authHeader = request.headers.get('authorization');
     const { searchParams } = new URL(request.url);
     const cronKey = searchParams.get('key');
+    const forceRun = searchParams.get('force') === 'true';
     const expectedSecret = process.env.CRON_SECRET || 'cron-secret-key-999';
 
     // Verify key in query string or Vercel authorization bearer token
@@ -30,13 +33,24 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Resend API key is not configured.' }, { status: 500 });
     }
 
+    // Strict Monthly 1st-of-Month Guard (KST, UTC+9) so even accidental triggers never fire on other days
     const now = new Date();
-    // Current year-month label (e.g. "2026-05")
-    const currentMonthLabel = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+    const kstDay = kstNow.getUTCDate();
+    if (kstDay !== 1 && !forceRun) {
+      return NextResponse.json({
+        success: true,
+        skipped: true,
+        message: `Newsletter only sends on the 1st of each month (KST). Today is day ${kstDay}.`,
+      });
+    }
+
+    // Current year-month label in KST (e.g. "2026-12")
+    const currentMonthLabel = `${kstNow.getUTCFullYear()}-${String(kstNow.getUTCMonth() + 1).padStart(2, '0')}`;
 
     // Previous calendar month bounds
-    const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+    const prevMonthStart = new Date(Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth() - 1, 1));
+    const prevMonthEnd = new Date(Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth(), 0, 23, 59, 59, 999));
 
     const isPlaceholder = !process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes('placeholder');
     const isBypass = process.env.NEXT_PUBLIC_MOCK_BYPASS === 'true';
@@ -146,20 +160,25 @@ export async function GET(request: Request) {
       const { data: dbSubscribers, error: subsErr } = await supabaseAdmin
         .from('subscribers')
         .select('*')
-        .neq('last_newsletter_month', 'unsubscribed')
-        .or(`last_newsletter_month.neq.${currentMonthLabel},last_newsletter_month.is.null`)
-        .limit(80);
+        .limit(500);
 
       if (subsErr) {
-        // Safe check: If column last_newsletter_month doesn't exist yet, we catch it gracefully
-        console.error('Failed to query subscribers with batch condition (last_newsletter_month column may be missing):', subsErr);
-        return NextResponse.json({ 
-          error: 'Subscribers batch query failed. Please make sure the last_newsletter_month column is added to the database.',
-          rawError: subsErr
+        console.error('Failed to query subscribers:', subsErr);
+        return NextResponse.json({
+          error: 'Subscribers query failed.',
+          rawError: subsErr,
         }, { status: 500 });
       }
-      
-      targets = dbSubscribers || [];
+
+      // Strictly filter in application code as well: exclude unsubscribed and anyone already sent this month
+      targets = (dbSubscribers || [])
+        .filter((s: any) => {
+          const lastMonth = String(s.last_newsletter_month || '').trim();
+          if (lastMonth === 'unsubscribed') return false;
+          if (lastMonth === currentMonthLabel) return false;
+          return true;
+        })
+        .slice(0, 80);
     }
 
     if (targets.length === 0) {
@@ -336,7 +355,7 @@ export async function GET(request: Request) {
       `;
     };
 
-    const origin = new URL(request.url).origin;
+    const origin = 'https://ecomstacksdirectory.com';
     const newsletterHtml = buildNewsletterHtml(sortedItems, origin);
     const resendFromEmail = process.env.RESEND_FROM_EMAIL || 'hello@ecomstacksdirectory.com';
 
