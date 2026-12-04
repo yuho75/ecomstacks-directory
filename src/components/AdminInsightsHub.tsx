@@ -335,105 +335,141 @@ export default function AdminInsightsHub({
 
   const isDailyRange = trafficRange === 7 || trafficRange === 30;
 
-  // Aggregate Traffic Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
-  const displayedTrafficStats = (() => {
-    const rawStats =
-      !includeBots && analytics?.dailyStatsHuman && analytics.dailyStatsHuman.length > 0
-        ? analytics.dailyStatsHuman
-        : analytics?.dailyStats || [];
+  // Auto-switch `ALL` from Monthly to Yearly once span exceeds 24 months (no quarterly)
+  const shouldGroupByYear = (items: { rawDate?: number }[]) => {
+    if (trafficRange !== 'all' || items.length === 0) return false;
+    const months = new Set<string>();
+    for (const it of items) {
+      if (!it.rawDate) continue;
+      const d = new Date(it.rawDate + 9 * 3600 * 1000);
+      months.add(`${d.getUTCFullYear()}-${d.getUTCMonth() + 1}`);
+      if (months.size > 24) return true;
+    }
+    return false;
+  };
 
+  // Aggregate Traffic Bar Chart Data (7D/30D = daily, 3M/6M/1Y = monthly, ALL = monthly <=24m else yearly)
+  const rawTrafficSource =
+    !includeBots && analytics?.dailyStatsHuman && analytics.dailyStatsHuman.length > 0
+      ? analytics.dailyStatsHuman
+      : analytics?.dailyStats || [];
+  const trafficIsYearly = shouldGroupByYear(rawTrafficSource);
+
+  const displayedTrafficStats = (() => {
     if (isDailyRange) {
-      return rawStats.slice(-trafficRange);
+      return rawTrafficSource.slice(-trafficRange);
     }
 
-    const monthlyStatsMap: Record<string, { views: number; uniquesSum: number; maxUniques: number }> = {};
-    const monthOrder: string[] = [];
-    rawStats.forEach((item) => {
+    const bucketMap: Record<string, { views: number; uniquesSum: number; maxUniques: number }> = {};
+    const bucketOrder: string[] = [];
+    rawTrafficSource.forEach((item) => {
       const d = item.rawDate ? new Date(item.rawDate + 9 * 3600 * 1000) : new Date();
-      const monthLabel = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
-      if (!monthlyStatsMap[monthLabel]) {
-        monthlyStatsMap[monthLabel] = { views: 0, uniquesSum: 0, maxUniques: 0 };
-        monthOrder.push(monthLabel);
+      const label = trafficIsYearly
+        ? `${d.getUTCFullYear()}년`
+        : `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
+      if (!bucketMap[label]) {
+        bucketMap[label] = { views: 0, uniquesSum: 0, maxUniques: 0 };
+        bucketOrder.push(label);
       }
-      monthlyStatsMap[monthLabel].views += item.views;
-      monthlyStatsMap[monthLabel].uniquesSum += item.uniques;
-      monthlyStatsMap[monthLabel].maxUniques = Math.max(monthlyStatsMap[monthLabel].maxUniques, item.uniques);
+      bucketMap[label].views += item.views;
+      bucketMap[label].uniquesSum += item.uniques;
+      bucketMap[label].maxUniques = Math.max(bucketMap[label].maxUniques, item.uniques);
     });
 
-    const allMonths = monthOrder.map((month) => {
-      const data = monthlyStatsMap[month];
-      const monthlyUniques = Math.max(Math.round(data.uniquesSum * 0.65), data.maxUniques);
+    const allBuckets = bucketOrder.map((label) => {
+      const data = bucketMap[label];
+      const aggUniques = Math.max(Math.round(data.uniquesSum * 0.65), data.maxUniques);
       return {
-        date: month,
+        date: label,
         views: data.views,
-        uniques: Math.min(monthlyUniques, data.views),
+        uniques: Math.min(aggUniques, data.views),
       };
     });
 
-    if (trafficRange === 90) return allMonths.slice(-3);
-    if (trafficRange === 180) return allMonths.slice(-6);
-    if (trafficRange === 365) return allMonths.slice(-12);
-    return allMonths;
+    if (trafficRange === 90) return allBuckets.slice(-3);
+    if (trafficRange === 180) return allBuckets.slice(-6);
+    if (trafficRange === 365) return allBuckets.slice(-12);
+    return allBuckets;
   })();
 
-  // Aggregate Submissions Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
-  const displayedSubmissionsStats = (() => {
-    const rawSubs = dailySubmissionsHistory.length > 0
+  // Aggregate Submissions Bar Chart Data (7D/30D = daily, 3M/6M/1Y = monthly, ALL = monthly <=24m else yearly)
+  const rawSubsSource =
+    dailySubmissionsHistory.length > 0
       ? dailySubmissionsHistory
-      : dailySubmissions.map((d, i) => ({ date: d.date, rawDate: Date.now() - (dailySubmissions.length - 1 - i) * 86400000, count: d.count }));
+      : dailySubmissions.map((d, i) => ({
+          date: d.date,
+          rawDate: Date.now() - (dailySubmissions.length - 1 - i) * 86400000,
+          count: d.count,
+        }));
+  const subsIsYearly = shouldGroupByYear(rawSubsSource);
 
+  const displayedSubmissionsStats = (() => {
     if (isDailyRange) {
-      return rawSubs.slice(-trafficRange);
+      return rawSubsSource.slice(-trafficRange);
     }
 
-    const monthMap: Record<string, number> = {};
-    const monthOrder: string[] = [];
-    rawSubs.forEach((item) => {
+    const bucketMap: Record<string, number> = {};
+    const bucketOrder: string[] = [];
+    rawSubsSource.forEach((item) => {
       const d = new Date(item.rawDate + 9 * 3600 * 1000);
-      const label = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
-      if (!(label in monthMap)) {
-        monthMap[label] = 0;
-        monthOrder.push(label);
+      const label = subsIsYearly
+        ? `${d.getUTCFullYear()}년`
+        : `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
+      if (!(label in bucketMap)) {
+        bucketMap[label] = 0;
+        bucketOrder.push(label);
       }
-      monthMap[label] += item.count;
+      bucketMap[label] += item.count;
     });
 
-    const allMonths = monthOrder.map((month) => ({ date: month, count: monthMap[month] }));
-    if (trafficRange === 90) return allMonths.slice(-3);
-    if (trafficRange === 180) return allMonths.slice(-6);
-    if (trafficRange === 365) return allMonths.slice(-12);
-    return allMonths;
+    const allBuckets = bucketOrder.map((label) => ({ date: label, count: bucketMap[label] }));
+    if (trafficRange === 90) return allBuckets.slice(-3);
+    if (trafficRange === 180) return allBuckets.slice(-6);
+    if (trafficRange === 365) return allBuckets.slice(-12);
+    return allBuckets;
   })();
 
-  // Aggregate Revenue Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
+  // Aggregate Revenue Bar Chart Data (7D/30D = daily, 3M/6M/1Y = monthly, ALL = monthly <=24m else yearly)
+  const revIsYearly = shouldGroupByYear(rawRevenueHistory);
+
   const displayedRevenueStats = (() => {
     if (isDailyRange) {
       return rawRevenueHistory.slice(-trafficRange);
     }
 
-    const monthMap: Record<string, { amount: number; count: number }> = {};
-    const monthOrder: string[] = [];
+    const bucketMap: Record<string, { amount: number; count: number }> = {};
+    const bucketOrder: string[] = [];
     rawRevenueHistory.forEach((item) => {
       const d = new Date(item.rawDate + 9 * 3600 * 1000);
-      const label = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
-      if (!monthMap[label]) {
-        monthMap[label] = { amount: 0, count: 0 };
-        monthOrder.push(label);
+      const label = revIsYearly
+        ? `${d.getUTCFullYear()}년`
+        : `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
+      if (!bucketMap[label]) {
+        bucketMap[label] = { amount: 0, count: 0 };
+        bucketOrder.push(label);
       }
-      monthMap[label].amount += item.amount;
-      monthMap[label].count += item.count;
+      bucketMap[label].amount += item.amount;
+      bucketMap[label].count += item.count;
     });
 
-    const allMonths = monthOrder.map((month) => ({
-      date: month,
-      amount: Number(monthMap[month].amount.toFixed(2)),
-      count: monthMap[month].count,
+    const allBuckets = bucketOrder.map((label) => ({
+      date: label,
+      amount: Number(bucketMap[label].amount.toFixed(2)),
+      count: bucketMap[label].count,
     }));
-    if (trafficRange === 90) return allMonths.slice(-3);
-    if (trafficRange === 180) return allMonths.slice(-6);
-    if (trafficRange === 365) return allMonths.slice(-12);
-    return allMonths;
+    if (trafficRange === 90) return allBuckets.slice(-3);
+    if (trafficRange === 180) return allBuckets.slice(-6);
+    if (trafficRange === 365) return allBuckets.slice(-12);
+    return allBuckets;
   })();
+
+  const activeIsYearly =
+    chartMode === 'traffic'
+      ? trafficIsYearly
+      : chartMode === 'submissions'
+        ? subsIsYearly
+        : revIsYearly;
+  const activeUnitLabel = isDailyRange ? '일별' : activeIsYearly ? '연별' : '월별';
 
   const maxTrafficViews = Math.max(...displayedTrafficStats.map((s) => s.views), 10);
   const maxDisplayedSub = Math.max(...displayedSubmissionsStats.map((d) => d.count), 1);
@@ -710,16 +746,10 @@ export default function AdminInsightsHub({
               <div className="flex flex-wrap items-center gap-2.5">
                 <h3 className="text-[13.5px] font-bold uppercase tracking-[0.06em] text-white">
                   {chartMode === 'traffic'
-                    ? isDailyRange
-                      ? '일별 트래픽 추이'
-                      : '월별 트래픽 추이'
+                    ? `${activeUnitLabel} 트래픽 추이`
                     : chartMode === 'submissions'
-                      ? isDailyRange
-                        ? '일별 신규 툴 등록'
-                        : '월별 신규 툴 등록'
-                      : isDailyRange
-                        ? '일별 매출 추이'
-                        : '월별 매출 추이'}
+                      ? `${activeUnitLabel} 신규 툴 등록`
+                      : `${activeUnitLabel} 매출 추이`}
                 </h3>
                 <div className="inline-flex border border-white/[0.14] rounded-[2px] overflow-hidden">
                   <button
@@ -774,9 +804,7 @@ export default function AdminInsightsHub({
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1 tabular-nums">
                 {chartMode === 'traffic'
-                  ? `기간 합계 조회수 ${periodTrafficViews.toLocaleString()}회 · ${
-                      isDailyRange ? '일별' : '월별'
-                    } 방문자 합 ${periodTrafficUniquesSum.toLocaleString()}명`
+                  ? `기간 합계 조회수 ${periodTrafficViews.toLocaleString()}회 · ${activeUnitLabel} 방문자 합 ${periodTrafficUniquesSum.toLocaleString()}명`
                   : chartMode === 'submissions'
                     ? `기간 합계 ${periodSubsTotal.toLocaleString()}개 신규 등록`
                     : `기간 합계 $${periodRevenueTotal.toFixed(2)} (${periodRevenueCount}건 결제)`}
