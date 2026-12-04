@@ -41,7 +41,7 @@ export interface AdminInsightsData {
     oneTimeRevenue: number;
     totalRevenue?: number;
     thisMonthRevenue?: number;
-    monthlyRevenue?: { month: string; amount: number; count: number }[];
+    dailyRevenueHistory?: { date: string; rawDate: number; amount: number; count: number }[];
     dailyRevenue14d?: number[];
   };
   topPerformingTools: {
@@ -60,6 +60,11 @@ export interface AdminInsightsData {
   }[];
   dailySubmissions: {
     date: string;
+    count: number;
+  }[];
+  dailySubmissionsHistory?: {
+    date: string;
+    rawDate: number;
     count: number;
   }[];
   dailyHumanUniques14d?: number[];
@@ -263,6 +268,7 @@ export default function AdminInsightsHub({
     topPerformingTools,
     categoryBreakdown,
     dailySubmissions,
+    dailySubmissionsHistory = [],
     dailyHumanUniques14d = [],
     dailyHumanViews14d = [],
     dailyGooglebotViews14d = [],
@@ -321,14 +327,13 @@ export default function AdminInsightsHub({
   })();
   const totalRevenueVal = revenueStats.totalRevenue ?? revenueStats.oneTimeRevenue;
   const thisMonthRevenueVal = revenueStats.thisMonthRevenue ?? 0;
-  const monthlyRevenueList = revenueStats.monthlyRevenue || [];
+  const rawRevenueHistory = revenueStats.dailyRevenueHistory || [];
   const revenueSpark =
     revenueStats.dailyRevenue14d && revenueStats.dailyRevenue14d.length >= 2
       ? revenueStats.dailyRevenue14d
       : [0, 0, 0, 0, 0, 0, 0, 0];
-  const maxMonthlyRevenue = Math.max(...monthlyRevenueList.map((m) => m.amount), 10);
-  const sixMonthRevenueTotal = monthlyRevenueList.reduce((s, m) => s + m.amount, 0);
-  const sixMonthPaymentCount = monthlyRevenueList.reduce((s, m) => s + m.count, 0);
+
+  const isDailyRange = trafficRange === 7 || trafficRange === 30;
 
   // Aggregate Traffic Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
   const displayedTrafficStats = (() => {
@@ -337,11 +342,10 @@ export default function AdminInsightsHub({
         ? analytics.dailyStatsHuman
         : analytics?.dailyStats || [];
 
-    if (trafficRange === 7 || trafficRange === 30) {
+    if (isDailyRange) {
       return rawStats.slice(-trafficRange);
     }
 
-    // Monthly grouping for 3M, 6M, 1Y, ALL
     const monthlyStatsMap: Record<string, { views: number; uniquesSum: number; maxUniques: number }> = {};
     const monthOrder: string[] = [];
     rawStats.forEach((item) => {
@@ -372,11 +376,73 @@ export default function AdminInsightsHub({
     return allMonths;
   })();
 
+  // Aggregate Submissions Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
+  const displayedSubmissionsStats = (() => {
+    const rawSubs = dailySubmissionsHistory.length > 0
+      ? dailySubmissionsHistory
+      : dailySubmissions.map((d, i) => ({ date: d.date, rawDate: Date.now() - (dailySubmissions.length - 1 - i) * 86400000, count: d.count }));
+
+    if (isDailyRange) {
+      return rawSubs.slice(-trafficRange);
+    }
+
+    const monthMap: Record<string, number> = {};
+    const monthOrder: string[] = [];
+    rawSubs.forEach((item) => {
+      const d = new Date(item.rawDate + 9 * 3600 * 1000);
+      const label = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
+      if (!(label in monthMap)) {
+        monthMap[label] = 0;
+        monthOrder.push(label);
+      }
+      monthMap[label] += item.count;
+    });
+
+    const allMonths = monthOrder.map((month) => ({ date: month, count: monthMap[month] }));
+    if (trafficRange === 90) return allMonths.slice(-3);
+    if (trafficRange === 180) return allMonths.slice(-6);
+    if (trafficRange === 365) return allMonths.slice(-12);
+    return allMonths;
+  })();
+
+  // Aggregate Revenue Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
+  const displayedRevenueStats = (() => {
+    if (isDailyRange) {
+      return rawRevenueHistory.slice(-trafficRange);
+    }
+
+    const monthMap: Record<string, { amount: number; count: number }> = {};
+    const monthOrder: string[] = [];
+    rawRevenueHistory.forEach((item) => {
+      const d = new Date(item.rawDate + 9 * 3600 * 1000);
+      const label = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}월`;
+      if (!monthMap[label]) {
+        monthMap[label] = { amount: 0, count: 0 };
+        monthOrder.push(label);
+      }
+      monthMap[label].amount += item.amount;
+      monthMap[label].count += item.count;
+    });
+
+    const allMonths = monthOrder.map((month) => ({
+      date: month,
+      amount: Number(monthMap[month].amount.toFixed(2)),
+      count: monthMap[month].count,
+    }));
+    if (trafficRange === 90) return allMonths.slice(-3);
+    if (trafficRange === 180) return allMonths.slice(-6);
+    if (trafficRange === 365) return allMonths.slice(-12);
+    return allMonths;
+  })();
+
   const maxTrafficViews = Math.max(...displayedTrafficStats.map((s) => s.views), 10);
-  const maxDailySub = Math.max(...dailySubmissions.map((d) => d.count), 1);
+  const maxDisplayedSub = Math.max(...displayedSubmissionsStats.map((d) => d.count), 1);
+  const maxDisplayedRev = Math.max(...displayedRevenueStats.map((r) => r.amount), 10);
   const periodTrafficViews = displayedTrafficStats.reduce((s, d) => s + d.views, 0);
   const periodTrafficUniquesSum = displayedTrafficStats.reduce((s, d) => s + d.uniques, 0);
-  const periodSubsTotal = dailySubmissions.reduce((s, d) => s + d.count, 0);
+  const periodSubsTotal = displayedSubmissionsStats.reduce((s, d) => s + d.count, 0);
+  const periodRevenueTotal = displayedRevenueStats.reduce((s, d) => s + d.amount, 0);
+  const periodRevenueCount = displayedRevenueStats.reduce((s, d) => s + d.count, 0);
 
   const maxToolMetric = Math.max(
     ...topPerformingTools.map((t) => Math.max(t.websiteClicks, t.cardViews)),
@@ -644,12 +710,16 @@ export default function AdminInsightsHub({
               <div className="flex flex-wrap items-center gap-2.5">
                 <h3 className="text-[13.5px] font-bold uppercase tracking-[0.06em] text-white">
                   {chartMode === 'traffic'
-                    ? trafficRange === 7 || trafficRange === 30
+                    ? isDailyRange
                       ? '일별 트래픽 추이'
                       : '월별 트래픽 추이'
                     : chartMode === 'submissions'
-                      ? '최근 14일 신규 툴 등록'
-                      : '월별 매출 추이 (최근 6개월)'}
+                      ? isDailyRange
+                        ? '일별 신규 툴 등록'
+                        : '월별 신규 툴 등록'
+                      : isDailyRange
+                        ? '일별 매출 추이'
+                        : '월별 매출 추이'}
                 </h3>
                 <div className="inline-flex border border-white/[0.14] rounded-[2px] overflow-hidden">
                   <button
@@ -705,39 +775,37 @@ export default function AdminInsightsHub({
               <p className="text-[12.5px] text-zinc-300 mt-1 tabular-nums">
                 {chartMode === 'traffic'
                   ? `기간 합계 조회수 ${periodTrafficViews.toLocaleString()}회 · ${
-                      trafficRange === 7 || trafficRange === 30 ? '일별' : '월별'
+                      isDailyRange ? '일별' : '월별'
                     } 방문자 합 ${periodTrafficUniquesSum.toLocaleString()}명`
                   : chartMode === 'submissions'
-                    ? `최근 14일 합계 ${periodSubsTotal.toLocaleString()}개 등록`
-                    : `최근 6개월 합계 $${sixMonthRevenueTotal.toFixed(2)} (${sixMonthPaymentCount}건 결제)`}
+                    ? `기간 합계 ${periodSubsTotal.toLocaleString()}개 신규 등록`
+                    : `기간 합계 $${periodRevenueTotal.toFixed(2)} (${periodRevenueCount}건 결제)`}
               </p>
             </div>
 
-            {chartMode === 'traffic' && (
-              <div className="inline-flex items-center border border-white/[0.14] bg-[#070709] p-0.5 rounded-[2px] shrink-0 overflow-x-auto">
-                {([
-                  { label: '7D', val: 7 },
-                  { label: '30D', val: 30 },
-                  { label: '3M', val: 90 },
-                  { label: '6M', val: 180 },
-                  { label: '1Y', val: 365 },
-                  { label: 'ALL', val: 'all' },
-                ] as const).map(({ label, val }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setTrafficRange(val)}
-                    className={`px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider rounded-[2px] transition-colors cursor-pointer ${
-                      trafficRange === val
-                        ? 'bg-white text-black'
-                        : 'text-zinc-300 hover:text-white'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="inline-flex items-center border border-white/[0.14] bg-[#070709] p-0.5 rounded-[2px] shrink-0 overflow-x-auto">
+              {([
+                { label: '7D', val: 7 },
+                { label: '30D', val: 30 },
+                { label: '3M', val: 90 },
+                { label: '6M', val: 180 },
+                { label: '1Y', val: 365 },
+                { label: 'ALL', val: 'all' },
+              ] as const).map(({ label, val }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setTrafficRange(val)}
+                  className={`px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider rounded-[2px] transition-colors cursor-pointer ${
+                    trafficRange === val
+                      ? 'bg-white text-black'
+                      : 'text-zinc-300 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Chart Canvas with Dashed Horizontal Gridlines */}
@@ -788,57 +856,63 @@ export default function AdminInsightsHub({
               })}
             </div>
           ) : chartMode === 'submissions' ? (
-            <div className="relative h-52 pt-6 pb-1 flex items-end gap-1.5 border-b border-white/[0.14]">
+            <div className="relative h-52 pt-6 pb-1 flex items-end gap-1 border-b border-white/[0.14]">
               <div className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between">
                 <div className="border-t border-dashed border-white/[0.1]" />
                 <div className="border-t border-dashed border-white/[0.1]" />
                 <div className="border-t border-dashed border-white/[0.1]" />
               </div>
 
-              {dailySubmissions.map((d, idx) => {
-                const heightPct = d.count > 0 ? Math.max(12, Math.round((d.count / maxDailySub) * 100)) : 2;
+              {displayedSubmissionsStats.map((d, idx) => {
+                const heightPct = d.count > 0 ? Math.max(10, Math.round((d.count / maxDisplayedSub) * 100)) : 2;
+                const shortLabel = d.date.replace('월 ', '/').replace('일', '');
                 return (
                   <div key={idx} className="relative z-10 flex-1 min-w-0 flex flex-col items-center h-full justify-end group">
-                    <span className="text-[11px] font-bold text-zinc-200 tabular-nums mb-1 h-4">
-                      {d.count > 0 ? d.count : ''}
+                    <div className="absolute bottom-full mb-1.5 bg-[#18181d] border border-white/20 text-white text-[11.5px] font-medium rounded-[3px] px-2.5 py-1.5 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30 tabular-nums">
+                      <div className="text-[#ff7a45] font-bold">{d.date}</div>
+                      <div>신규 등록 {d.count}개</div>
+                    </div>
+
+                    <span className="text-[10.5px] font-bold text-zinc-200 tabular-nums mb-1 h-4">
+                      {trafficRange !== 30 && d.count > 0 ? d.count : ''}
                     </span>
-                    <div className="w-full flex justify-center items-end flex-1">
+                    <div className="w-full flex justify-center items-end flex-1 px-[1px]">
                       <div
-                        className={`w-full max-w-[36px] transition-all ${
+                        className={`w-full max-w-[44px] transition-all ${
                           d.count > 0 ? 'bg-zinc-100 group-hover:bg-[#f06a35]' : 'bg-white/[0.1]'
                         }`}
                         style={{ height: `${heightPct}%` }}
-                        title={`${d.date}: ${d.count}개 등록`}
                       />
                     </div>
-                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full">
-                      {d.date}
+                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full h-4 leading-none">
+                      {trafficRange === 30 ? (idx % 5 === 0 ? shortLabel : '\u00a0') : shortLabel}
                     </span>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="relative h-52 pt-6 pb-1 flex items-end gap-3 border-b border-white/[0.14]">
+            <div className="relative h-52 pt-6 pb-1 flex items-end gap-1 border-b border-white/[0.14]">
               <div className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between">
                 <div className="border-t border-dashed border-white/[0.1]" />
                 <div className="border-t border-dashed border-white/[0.1]" />
                 <div className="border-t border-dashed border-white/[0.1]" />
               </div>
 
-              {monthlyRevenueList.map((m, idx) => {
-                const heightPct = m.amount > 0 ? Math.max(12, Math.round((m.amount / maxMonthlyRevenue) * 100)) : 2;
+              {displayedRevenueStats.map((m, idx) => {
+                const heightPct = m.amount > 0 ? Math.max(10, Math.round((m.amount / maxDisplayedRev) * 100)) : 2;
+                const shortLabel = m.date.replace('월 ', '/').replace('일', '');
                 return (
                   <div key={idx} className="relative z-10 flex-1 min-w-0 flex flex-col items-center h-full justify-end group">
                     <div className="absolute bottom-full mb-1.5 bg-[#18181d] border border-white/20 text-white text-[11.5px] font-medium rounded-[3px] px-2.5 py-1.5 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30 tabular-nums">
-                      <div className="text-[#ff7a45] font-bold">{m.month}</div>
+                      <div className="text-[#ff7a45] font-bold">{m.date}</div>
                       <div>매출 ${m.amount.toFixed(2)} · {m.count}건</div>
                     </div>
 
-                    <span className="text-[11px] font-bold text-emerald-400 tabular-nums mb-1 h-4">
-                      {m.amount > 0 ? `$${m.amount.toFixed(0)}` : ''}
+                    <span className="text-[10.5px] font-bold text-emerald-400 tabular-nums mb-1 h-4">
+                      {trafficRange !== 30 && m.amount > 0 ? `$${m.amount.toFixed(0)}` : ''}
                     </span>
-                    <div className="w-full flex justify-center items-end flex-1">
+                    <div className="w-full flex justify-center items-end flex-1 px-[1px]">
                       <div
                         className={`w-full max-w-[44px] transition-all ${
                           m.amount > 0 ? 'bg-emerald-400 group-hover:bg-emerald-300' : 'bg-white/[0.1]'
@@ -846,8 +920,8 @@ export default function AdminInsightsHub({
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
-                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full">
-                      {m.month}
+                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full h-4 leading-none">
+                      {trafficRange === 30 ? (idx % 5 === 0 ? shortLabel : '\u00a0') : shortLabel}
                     </span>
                   </div>
                 );

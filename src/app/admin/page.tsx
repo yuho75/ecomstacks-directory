@@ -532,33 +532,45 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         .filter((r) => r.paid_at && toKstYearMonth(new Date(r.paid_at)) === currentYearMonth)
         .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
 
-      // Build last 6 KST months revenue series
-      const monthlyRevenue: { month: string; amount: number; count: number }[] = [];
-      const kstNowDate = new Date(nowKstForRev.getTime() + KST_MS_INSIGHTS);
-      for (let i = 5; i >= 0; i--) {
-        const dt = new Date(Date.UTC(kstNowDate.getUTCFullYear(), kstNowDate.getUTCMonth() - i, 1));
-        const ymKey = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
-        const label = `${dt.getUTCFullYear()}.${dt.getUTCMonth() + 1}월`;
-        const matched = paymentRecords.filter(
-          (r) => r.paid_at && toKstYearMonth(new Date(r.paid_at)) === ymKey
-        );
-        monthlyRevenue.push({
-          month: label,
-          amount: Number(matched.reduce((s, r) => s + (Number(r.amount) || 0), 0).toFixed(2)),
-          count: matched.length,
+      // Build full-history daily KST series for Revenue (for 7D / 30D / 3M / 6M / 1Y / ALL)
+      const earliestItemDate = [...pendingItems, ...approvedItems, ...rejectedItems].reduce<Date | null>(
+        (minD, it) => {
+          const d = it.created_at ? new Date(it.created_at) : null;
+          if (!d || isNaN(d.getTime())) return minD;
+          return !minD || d < minD ? d : minD;
+        },
+        null
+      );
+      const sixMonthsAgoApprox = new Date(nowKstForRev.getTime() - 180 * 86400000);
+      const historyStartBase =
+        earliestItemDate && earliestItemDate < sixMonthsAgoApprox ? earliestItemDate : sixMonthsAgoApprox;
+      const historyStartMs = new Date(`${toKstKeyInsights(historyStartBase)}T00:00:00+09:00`).getTime();
+      const historyEndMs = new Date(`${todayKstKeyInsights}T00:00:00+09:00`).getTime();
+
+      const revByDay: Record<string, { amount: number; count: number }> = {};
+      for (const r of paymentRecords) {
+        if (!r.paid_at) continue;
+        const key = toKstKeyInsights(new Date(r.paid_at));
+        if (!revByDay[key]) revByDay[key] = { amount: 0, count: 0 };
+        revByDay[key].amount += Number(r.amount || 0);
+        revByDay[key].count += 1;
+      }
+
+      const dailyRevenueHistory: { date: string; rawDate: number; amount: number; count: number }[] = [];
+      for (let cursor = historyStartMs; cursor <= historyEndMs; cursor += 86400000) {
+        const key = toKstKeyInsights(new Date(cursor));
+        const [, mStr, dStr] = key.split('-');
+        const bucket = revByDay[key];
+        dailyRevenueHistory.push({
+          date: `${Number(mStr)}월 ${Number(dStr)}일`,
+          rawDate: cursor,
+          amount: bucket ? Number(bucket.amount.toFixed(2)) : 0,
+          count: bucket ? bucket.count : 0,
         });
       }
 
       // Build last 14 KST days revenue sparkline
-      const dailyRevenue14d: number[] = [];
-      for (let i = 13; i >= 0; i--) {
-        const dayDate = new Date(nowKstForRev.getTime() - i * 86400000);
-        const key = toKstKeyInsights(dayDate);
-        const daySum = paymentRecords
-          .filter((r) => r.paid_at && toKstKeyInsights(new Date(r.paid_at)) === key)
-          .reduce((s, r) => s + (Number(r.amount) || 0), 0);
-        dailyRevenue14d.push(Number(daySum.toFixed(2)));
-      }
+      const dailyRevenue14d: number[] = dailyRevenueHistory.slice(-14).map((d) => d.amount);
 
       // Top 10 Performing Tools by Website Clicks & CTR
       const topPerformingTools = approvedItems
@@ -596,9 +608,32 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         }))
         .sort((a, b) => b.count - a.count);
 
-      // Last 14 days new tool submissions + daily human uniques/views & googlebot sparkline series (KST)
+      // Full-history daily KST series for Submissions + last 14d sparkline arrays
       const allSubmittedItems = [...pendingItems, ...approvedItems, ...rejectedItems];
-      const dailySubmissions: { date: string; count: number }[] = [];
+      const subsByDay: Record<string, number> = {};
+      for (const it of allSubmittedItems) {
+        if (!it.created_at) continue;
+        const key = toKstKeyInsights(new Date(it.created_at));
+        subsByDay[key] = (subsByDay[key] || 0) + 1;
+      }
+      const dailySubmissionsHistory: { date: string; rawDate: number; count: number }[] = [];
+      for (let cursor = historyStartMs; cursor <= historyEndMs; cursor += 86400000) {
+        const key = toKstKeyInsights(new Date(cursor));
+        const [, mStr, dStr] = key.split('-');
+        dailySubmissionsHistory.push({
+          date: `${Number(mStr)}월 ${Number(dStr)}일`,
+          rawDate: cursor,
+          count: subsByDay[key] || 0,
+        });
+      }
+
+      const dailySubmissions: { date: string; count: number }[] = dailySubmissionsHistory
+        .slice(-14)
+        .map((d) => ({
+          date: d.date.replace('월 ', '/').replace('일', ''),
+          count: d.count,
+        }));
+
       const dailyHumanUniques14d: number[] = [];
       const dailyHumanViews14d: number[] = [];
       const dailyGooglebotViews14d: number[] = [];
@@ -606,14 +641,6 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       for (let i = 13; i >= 0; i--) {
         const dayDate = new Date(nowFor14d.getTime() - i * 86400000);
         const key = toKstKeyInsights(dayDate);
-        const [, mStr, dStr] = key.split('-');
-        const count = allSubmittedItems.filter(
-          (it) => toKstKeyInsights(new Date(it.created_at)) === key
-        ).length;
-        dailySubmissions.push({
-          date: `${Number(mStr)}/${Number(dStr)}`,
-          count,
-        });
 
         let dayHumanViews = 0;
         const dayHumanSess = new Set<string>();
@@ -703,12 +730,13 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           oneTimeRevenue,
           totalRevenue,
           thisMonthRevenue,
-          monthlyRevenue,
+          dailyRevenueHistory,
           dailyRevenue14d,
         },
         topPerformingTools,
         categoryBreakdown,
         dailySubmissions,
+        dailySubmissionsHistory,
         dailyHumanUniques14d,
         dailyHumanViews14d,
         dailyGooglebotViews14d,
