@@ -872,7 +872,11 @@ export default function AdminInsightsHub({
                       )}
                     </div>
 
-                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full h-4 leading-none">
+                    <span
+                      className={`font-mono text-[10.5px] text-zinc-400 mt-1.5 h-4 leading-none ${
+                        trafficRange === 30 ? 'whitespace-nowrap' : 'truncate max-w-full'
+                      }`}
+                    >
                       {trafficRange === 30
                         ? idx % 5 === 0
                           ? stat.date.replace('월 ', '/').replace('일', '')
@@ -901,8 +905,8 @@ export default function AdminInsightsHub({
                       <div>신규 등록 {d.count}개</div>
                     </div>
 
-                    <span className="text-[10.5px] font-bold text-zinc-200 tabular-nums mb-1 h-4">
-                      {trafficRange !== 30 && d.count > 0 ? d.count : ''}
+                    <span className="text-[10px] font-bold text-zinc-200 tabular-nums mb-1 h-4 leading-none whitespace-nowrap">
+                      {d.count > 0 ? d.count : ''}
                     </span>
                     <div className="w-full flex justify-center items-end flex-1 px-[1px]">
                       <div
@@ -912,7 +916,11 @@ export default function AdminInsightsHub({
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
-                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full h-4 leading-none">
+                    <span
+                      className={`font-mono text-[10.5px] text-zinc-400 mt-1.5 h-4 leading-none ${
+                        trafficRange === 30 ? 'whitespace-nowrap' : 'truncate max-w-full'
+                      }`}
+                    >
                       {trafficRange === 30 ? (idx % 5 === 0 ? shortLabel : '\u00a0') : shortLabel}
                     </span>
                   </div>
@@ -937,8 +945,8 @@ export default function AdminInsightsHub({
                       <div>매출 ${m.amount.toFixed(2)} · {m.count}건</div>
                     </div>
 
-                    <span className="text-[10.5px] font-bold text-emerald-400 tabular-nums mb-1 h-4">
-                      {trafficRange !== 30 && m.amount > 0 ? `$${m.amount.toFixed(0)}` : ''}
+                    <span className="text-[10px] font-bold text-emerald-400 tabular-nums mb-1 h-4 leading-none whitespace-nowrap">
+                      {m.amount > 0 ? `$${m.amount.toFixed(0)}` : ''}
                     </span>
                     <div className="w-full flex justify-center items-end flex-1 px-[1px]">
                       <div
@@ -948,7 +956,11 @@ export default function AdminInsightsHub({
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
-                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full h-4 leading-none">
+                    <span
+                      className={`font-mono text-[10.5px] text-zinc-400 mt-1.5 h-4 leading-none ${
+                        trafficRange === 30 ? 'whitespace-nowrap' : 'truncate max-w-full'
+                      }`}
+                    >
                       {trafficRange === 30 ? (idx % 5 === 0 ? shortLabel : '\u00a0') : shortLabel}
                     </span>
                   </div>
