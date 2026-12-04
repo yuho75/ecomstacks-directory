@@ -451,7 +451,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         })
         .slice(0, 12);
 
-      // Revenue & MRR calculations
+      // Revenue & MRR calculations (uses `payments` ledger when available, falls back seamlessly to verified paid `items`)
       const totalApproved = approvedItems.length;
       const activeFeaturedSubs = approvedItems.filter(
         (i) => i.tier === 'featured' && i.subscription_status === 'active'
@@ -459,11 +459,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       const activePremiumSubs = approvedItems.filter(
         (i) => i.tier === 'premium' && i.subscription_status === 'active'
       ).length;
-      const paidStandardCount = [...approvedItems, ...pendingItems].filter((i) => {
-        if (i.tier && i.tier !== 'standard') return false;
-        const pid = String(i.paypal_order_id || '').trim();
+
+      const isRealPayPalOrderId = (rawId: any) => {
+        const pid = String(rawId || '').trim();
         if (!pid) return false;
-        // Exclude free/mock/bypass placeholder order IDs so only real PayPal captures count
         if (
           pid.startsWith('free_submission_') ||
           pid.startsWith('mock_order_') ||
@@ -473,10 +472,93 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           return false;
         }
         return true;
-      }).length;
+      };
+
+      const paidStandardItems = [...approvedItems, ...pendingItems].filter(
+        (i) => (!i.tier || i.tier === 'standard') && isRealPayPalOrderId(i.paypal_order_id)
+      );
+      const paidStandardCount = paidStandardItems.length;
       const mrr = activeFeaturedSubs * 19 + activePremiumSubs * (149 / 12);
       const arr = mrr * 12;
       const oneTimeRevenue = paidStandardCount * 9.99;
+
+      // Try fetching full payment ledger from `payments` table (fails silently if table not created yet)
+      let paymentRecords: { amount: number; paid_at: string; tier?: string; payment_type?: string }[] = [];
+      if (!isPlaceholder && !isBypass) {
+        try {
+          const { data: pRows, error: pErr } = await supabaseAdmin
+            .from('payments')
+            .select('amount, paid_at, tier, payment_type')
+            .order('paid_at', { ascending: true });
+          if (!pErr && Array.isArray(pRows) && pRows.length > 0) {
+            paymentRecords = pRows.map((r: any) => ({
+              amount: Number(r.amount || 0),
+              paid_at: r.paid_at,
+              tier: r.tier,
+              payment_type: r.payment_type,
+            }));
+          }
+        } catch {}
+      }
+
+      // Fallback to verified paid items if no `payments` rows exist yet
+      if (paymentRecords.length === 0) {
+        for (const it of paidStandardItems) {
+          paymentRecords.push({ amount: 9.99, paid_at: it.created_at, tier: 'standard', payment_type: 'one_time' });
+        }
+        for (const it of [...approvedItems, ...pendingItems]) {
+          const subId = String(it.paypal_subscription_id || '').trim();
+          if (subId && !subId.startsWith('mock_')) {
+            const subAmt = it.tier === 'premium' ? 149 : 19;
+            paymentRecords.push({
+              amount: subAmt,
+              paid_at: it.created_at,
+              tier: it.tier || 'featured',
+              payment_type: 'subscription_initial',
+            });
+          }
+        }
+      }
+
+      const toKstYearMonth = (d: Date) => {
+        const k = new Date(d.getTime() + KST_MS_INSIGHTS);
+        return `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, '0')}`;
+      };
+      const nowKstForRev = new Date();
+      const currentYearMonth = toKstYearMonth(nowKstForRev);
+
+      const totalRevenue = paymentRecords.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      const thisMonthRevenue = paymentRecords
+        .filter((r) => r.paid_at && toKstYearMonth(new Date(r.paid_at)) === currentYearMonth)
+        .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+
+      // Build last 6 KST months revenue series
+      const monthlyRevenue: { month: string; amount: number; count: number }[] = [];
+      const kstNowDate = new Date(nowKstForRev.getTime() + KST_MS_INSIGHTS);
+      for (let i = 5; i >= 0; i--) {
+        const dt = new Date(Date.UTC(kstNowDate.getUTCFullYear(), kstNowDate.getUTCMonth() - i, 1));
+        const ymKey = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+        const label = `${dt.getUTCFullYear()}.${dt.getUTCMonth() + 1}월`;
+        const matched = paymentRecords.filter(
+          (r) => r.paid_at && toKstYearMonth(new Date(r.paid_at)) === ymKey
+        );
+        monthlyRevenue.push({
+          month: label,
+          amount: Number(matched.reduce((s, r) => s + (Number(r.amount) || 0), 0).toFixed(2)),
+          count: matched.length,
+        });
+      }
+
+      // Build last 14 KST days revenue sparkline
+      const dailyRevenue14d: number[] = [];
+      for (let i = 13; i >= 0; i--) {
+        const dayDate = new Date(nowKstForRev.getTime() - i * 86400000);
+        const key = toKstKeyInsights(dayDate);
+        const daySum = paymentRecords
+          .filter((r) => r.paid_at && toKstKeyInsights(new Date(r.paid_at)) === key)
+          .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        dailyRevenue14d.push(Number(daySum.toFixed(2)));
+      }
 
       // Top 10 Performing Tools by Website Clicks & CTR
       const topPerformingTools = approvedItems
@@ -619,6 +701,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           mrr,
           arr,
           oneTimeRevenue,
+          totalRevenue,
+          thisMonthRevenue,
+          monthlyRevenue,
+          dailyRevenue14d,
         },
         topPerformingTools,
         categoryBreakdown,

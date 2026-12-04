@@ -39,6 +39,10 @@ export interface AdminInsightsData {
     mrr: number;
     arr: number;
     oneTimeRevenue: number;
+    totalRevenue?: number;
+    thisMonthRevenue?: number;
+    monthlyRevenue?: { month: string; amount: number; count: number }[];
+    dailyRevenue14d?: number[];
   };
   topPerformingTools: {
     id: string;
@@ -244,7 +248,7 @@ export default function AdminInsightsHub({
   healthResults,
   onHealthResultsChange,
 }: AdminInsightsHubProps) {
-  const [chartMode, setChartMode] = useState<'traffic' | 'submissions'>('traffic');
+  const [chartMode, setChartMode] = useState<'traffic' | 'submissions' | 'revenue'>('traffic');
   const [includeBots, setIncludeBots] = useState(false);
   const [trafficRange, setTrafficRange] = useState<7 | 30 | 90 | 180 | 365 | 'all'>(7);
   const [activeRankTab, setActiveRankTab] = useState<'tools' | 'referrers' | 'agents' | 'health'>('tools');
@@ -315,10 +319,16 @@ export default function AdminInsightsHub({
       return running;
     });
   })();
+  const totalRevenueVal = revenueStats.totalRevenue ?? revenueStats.oneTimeRevenue;
+  const thisMonthRevenueVal = revenueStats.thisMonthRevenue ?? 0;
+  const monthlyRevenueList = revenueStats.monthlyRevenue || [];
   const revenueSpark =
-    revenueStats.mrr > 0
-      ? [0, 0, revenueStats.mrr * 0.4, revenueStats.mrr * 0.6, revenueStats.mrr * 0.8, revenueStats.mrr]
+    revenueStats.dailyRevenue14d && revenueStats.dailyRevenue14d.length >= 2
+      ? revenueStats.dailyRevenue14d
       : [0, 0, 0, 0, 0, 0, 0, 0];
+  const maxMonthlyRevenue = Math.max(...monthlyRevenueList.map((m) => m.amount), 10);
+  const sixMonthRevenueTotal = monthlyRevenueList.reduce((s, m) => s + m.amount, 0);
+  const sixMonthPaymentCount = monthlyRevenueList.reduce((s, m) => s + m.count, 0);
 
   // Aggregate Traffic Bar Chart Data (7D/30D = daily, 3M/6M/1Y/ALL = monthly)
   const displayedTrafficStats = (() => {
@@ -467,28 +477,27 @@ export default function AdminInsightsHub({
           </div>
         </div>
 
-        {/* Card 2: MRR & Revenue */}
+        {/* Card 2: Total Cumulative Revenue + This Month + MRR Badge */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-zinc-200">
-              월 매출 (MRR)
+              누적 매출
             </span>
-            <span className="text-[11.5px] font-semibold text-zinc-300 bg-white/[0.06] border border-white/[0.1] px-2 py-0.5 rounded-[2px] tabular-nums">
-              연 환산 ${revenueStats.arr.toFixed(0)}
+            <span className="text-[11px] font-semibold text-zinc-200 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
+              월 구독(MRR) ${revenueStats.mrr.toFixed(0)}
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
-                  ${revenueStats.mrr.toFixed(0)}
+                  ${totalRevenueVal.toFixed(2)}
                 </span>
-                <span className="text-sm font-medium text-zinc-400">/월</span>
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
-                구독 <strong className="text-white">{revenueStats.activeFeaturedSubs + revenueStats.activePremiumSubs}건</strong>
+                이번 달 <strong className="text-emerald-400">+${thisMonthRevenueVal.toFixed(2)}</strong>
                 <span className="text-zinc-500 mx-1.5">·</span>
-                단건 <strong className="text-white">${revenueStats.oneTimeRevenue.toFixed(2)}</strong>
+                구독 {revenueStats.activeFeaturedSubs + revenueStats.activePremiumSubs}건 · 단건 {revenueStats.paidStandardCount}건
               </p>
             </div>
             <MiniSparkline values={revenueSpark} id="mrr" />
@@ -638,7 +647,9 @@ export default function AdminInsightsHub({
                     ? trafficRange === 7 || trafficRange === 30
                       ? '일별 트래픽 추이'
                       : '월별 트래픽 추이'
-                    : '최근 14일 신규 툴 등록'}
+                    : chartMode === 'submissions'
+                      ? '최근 14일 신규 툴 등록'
+                      : '월별 매출 추이 (최근 6개월)'}
                 </h3>
                 <div className="inline-flex border border-white/[0.14] rounded-[2px] overflow-hidden">
                   <button
@@ -663,6 +674,17 @@ export default function AdminInsightsHub({
                   >
                     신규등록
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setChartMode('revenue')}
+                    className={`px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer transition-colors ${
+                      chartMode === 'revenue'
+                        ? 'bg-white text-black font-bold'
+                        : 'bg-transparent text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    매출
+                  </button>
                 </div>
 
                 {chartMode === 'traffic' && (
@@ -685,7 +707,9 @@ export default function AdminInsightsHub({
                   ? `기간 합계 조회수 ${periodTrafficViews.toLocaleString()}회 · ${
                       trafficRange === 7 || trafficRange === 30 ? '일별' : '월별'
                     } 방문자 합 ${periodTrafficUniquesSum.toLocaleString()}명`
-                  : `최근 14일 합계 ${periodSubsTotal.toLocaleString()}개 등록`}
+                  : chartMode === 'submissions'
+                    ? `최근 14일 합계 ${periodSubsTotal.toLocaleString()}개 등록`
+                    : `최근 6개월 합계 $${sixMonthRevenueTotal.toFixed(2)} (${sixMonthPaymentCount}건 결제)`}
               </p>
             </div>
 
@@ -763,7 +787,7 @@ export default function AdminInsightsHub({
                 );
               })}
             </div>
-          ) : (
+          ) : chartMode === 'submissions' ? (
             <div className="relative h-52 pt-6 pb-1 flex items-end gap-1.5 border-b border-white/[0.14]">
               <div className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between">
                 <div className="border-t border-dashed border-white/[0.1]" />
@@ -789,6 +813,41 @@ export default function AdminInsightsHub({
                     </div>
                     <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full">
                       {d.date}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="relative h-52 pt-6 pb-1 flex items-end gap-3 border-b border-white/[0.14]">
+              <div className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between">
+                <div className="border-t border-dashed border-white/[0.1]" />
+                <div className="border-t border-dashed border-white/[0.1]" />
+                <div className="border-t border-dashed border-white/[0.1]" />
+              </div>
+
+              {monthlyRevenueList.map((m, idx) => {
+                const heightPct = m.amount > 0 ? Math.max(12, Math.round((m.amount / maxMonthlyRevenue) * 100)) : 2;
+                return (
+                  <div key={idx} className="relative z-10 flex-1 min-w-0 flex flex-col items-center h-full justify-end group">
+                    <div className="absolute bottom-full mb-1.5 bg-[#18181d] border border-white/20 text-white text-[11.5px] font-medium rounded-[3px] px-2.5 py-1.5 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30 tabular-nums">
+                      <div className="text-[#ff7a45] font-bold">{m.month}</div>
+                      <div>매출 ${m.amount.toFixed(2)} · {m.count}건</div>
+                    </div>
+
+                    <span className="text-[11px] font-bold text-emerald-400 tabular-nums mb-1 h-4">
+                      {m.amount > 0 ? `$${m.amount.toFixed(0)}` : ''}
+                    </span>
+                    <div className="w-full flex justify-center items-end flex-1">
+                      <div
+                        className={`w-full max-w-[44px] transition-all ${
+                          m.amount > 0 ? 'bg-emerald-400 group-hover:bg-emerald-300' : 'bg-white/[0.1]'
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-[10.5px] text-zinc-400 mt-1.5 truncate max-w-full">
+                      {m.month}
                     </span>
                   </div>
                 );

@@ -12,7 +12,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid webhook payload.' }, { status: 400 });
     }
 
-    const subscriptionId = resource.id;
+    const subscriptionId = resource.billing_agreement_id || resource.id;
 
     if (!subscriptionId) {
       console.warn('⚠️ Webhook received without subscription ID. Skipping.');
@@ -31,6 +31,26 @@ export async function POST(request: Request) {
     if (fetchError || !item) {
       console.warn(`⚠️ No item found in Supabase matching PayPal Subscription ID: ${subscriptionId}`);
       return NextResponse.json({ success: true, message: 'Subscription ID not mapped in DB.' });
+    }
+
+    // Record recurring subscription renewal charges in revenue ledger
+    if (eventType === 'PAYMENT.SALE.COMPLETED') {
+      const paidAmount = parseFloat(resource?.amount?.total || resource?.amount?.value || '0');
+      const tierForCharge: 'featured' | 'premium' =
+        item.tier === 'premium' || paidAmount >= 100 ? 'premium' : 'featured';
+      const resolvedAmount = paidAmount > 0 ? paidAmount : tierForCharge === 'premium' ? 149 : 19;
+      try {
+        const { recordPayment } = await import('@/lib/payments');
+        await recordPayment({
+          itemId: item.id,
+          amount: resolvedAmount,
+          tier: tierForCharge,
+          paymentType: 'subscription_renewal',
+          paypalRef: resource.id || `sale_${subscriptionId}_${Date.now()}`,
+          paidAt: resource.create_time || new Date().toISOString(),
+        });
+      } catch {}
+      return NextResponse.json({ success: true, message: 'Subscription payment recorded.' });
     }
 
     // Process webhook events

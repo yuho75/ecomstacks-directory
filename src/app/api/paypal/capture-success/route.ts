@@ -34,6 +34,18 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Database update failed.' }, { status: 500 });
       }
       dbItem = data;
+
+      // Record verified one-time payment in revenue ledger
+      try {
+        const { recordPayment } = await import('@/lib/payments');
+        await recordPayment({
+          itemId: dbItem.id,
+          amount: 9.99,
+          tier: 'standard',
+          paymentType: 'one_time',
+          paypalRef: orderId || dbItem.paypal_order_id || `capture_${dbItem.id}`,
+        });
+      } catch {}
     }
 
     // Trigger instant email notification to both Customer and Admin

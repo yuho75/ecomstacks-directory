@@ -110,6 +110,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to record subscription status.' }, { status: 500 });
     }
 
+    // Record initial subscription payment in revenue ledger
+    try {
+      const { recordPayment } = await import('@/lib/payments');
+      await recordPayment({
+        itemId,
+        amount: verifiedTier === 'premium' ? 149 : 19,
+        tier: verifiedTier,
+        paymentType: 'subscription_initial',
+        paypalRef: `sub_initial_${subscriptionId}`,
+      });
+    } catch {}
+
     // Send submission email confirmation to Customer and Admin
     try {
       const { sendSubmissionEmail, sendAdminNewSubmissionEmail } = await import('@/lib/emails');
