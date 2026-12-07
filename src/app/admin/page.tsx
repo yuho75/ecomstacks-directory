@@ -70,6 +70,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         ]
       };
 
+      const websiteClickTimestamps: string[] = [];
+
       if (!isPlaceholder && !isBypass) {
         // 1. Fetch pending items
         const { data: pData, error: pError } = await supabaseAdmin
@@ -303,14 +305,17 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             const to = from + CLICK_PAGE_SIZE - 1;
             const { data: clickData, error: clickError } = await supabaseAdmin
               .from('item_clicks')
-              .select('item_id, type')
+              .select('item_id, type, created_at')
               .range(from, to);
 
             if (clickError || !clickData || clickData.length === 0) break;
             for (const row of clickData) {
               if (!stats[row.item_id]) stats[row.item_id] = { cardViews: 0, websiteClicks: 0 };
               if (row.type === 'card_view') stats[row.item_id].cardViews++;
-              if (row.type === 'website_click') stats[row.item_id].websiteClicks++;
+              if (row.type === 'website_click') {
+                stats[row.item_id].websiteClicks++;
+                if (row.created_at) websiteClickTimestamps.push(row.created_at);
+              }
             }
             if (clickData.length < CLICK_PAGE_SIZE) break;
           }
@@ -637,7 +642,16 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       const dailyHumanUniques14d: number[] = [];
       const dailyHumanViews14d: number[] = [];
       const dailyGooglebotViews14d: number[] = [];
+      const dailyWebsiteClicks14d: number[] = [];
+      const websiteClicksByKstDay: Record<string, number> = {};
+      for (const ts of websiteClickTimestamps) {
+        const k = toKstKeyInsights(new Date(ts));
+        websiteClicksByKstDay[k] = (websiteClicksByKstDay[k] || 0) + 1;
+      }
       const nowFor14d = new Date();
+      const todayKstForClicks = toKstKeyInsights(nowFor14d);
+      const todayWebsiteClicks = websiteClicksByKstDay[todayKstForClicks] || 0;
+      let last7dWebsiteClicks = 0;
       for (let i = 13; i >= 0; i--) {
         const dayDate = new Date(nowFor14d.getTime() - i * 86400000);
         const key = toKstKeyInsights(dayDate);
@@ -657,9 +671,12 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             }
           }
         }
+        const dayClicks = websiteClicksByKstDay[key] || 0;
+        if (i < 7) last7dWebsiteClicks += dayClicks;
         dailyHumanUniques14d.push(dayHumanSess.size);
         dailyHumanViews14d.push(dayHumanViews);
         dailyGooglebotViews14d.push(dayGooglebot);
+        dailyWebsiteClicks14d.push(dayClicks);
       }
 
       const totalCardViews = Object.values(itemClickStats).reduce((s, x) => s + (x.cardViews || 0), 0);
@@ -768,8 +785,11 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         dailyHumanUniques14d,
         dailyHumanViews14d,
         dailyGooglebotViews14d,
+        dailyWebsiteClicks14d,
         totalCardViews,
         totalWebsiteClicks,
+        todayWebsiteClicks,
+        last7dWebsiteClicks,
         bouncedEmails,
         resendHealth,
       };

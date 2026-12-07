@@ -70,8 +70,11 @@ export interface AdminInsightsData {
   dailyHumanUniques14d?: number[];
   dailyHumanViews14d?: number[];
   dailyGooglebotViews14d?: number[];
+  dailyWebsiteClicks14d?: number[];
   totalCardViews?: number;
   totalWebsiteClicks?: number;
+  todayWebsiteClicks?: number;
+  last7dWebsiteClicks?: number;
   bouncedEmails: Record<string, string>;
   resendHealth?: {
     status: 'ok' | 'missing_key' | 'error';
@@ -275,8 +278,11 @@ export default function AdminInsightsHub({
     dailySubmissionsHistory = [],
     dailyHumanUniques14d = [],
     dailyHumanViews14d = [],
-    dailyGooglebotViews14d = [],
+    dailyWebsiteClicks14d = [],
+    totalCardViews = 0,
     totalWebsiteClicks = 0,
+    todayWebsiteClicks = 0,
+    last7dWebsiteClicks = 0,
     bouncedEmails,
     resendHealth,
   } = insights;
@@ -288,11 +294,10 @@ export default function AdminInsightsHub({
     Math.round((revenueStats.totalApproved / revenueStats.earlyBirdLimit) * 100)
   );
 
-  const allTimeGooglebot = humanVsBot.allTimeGooglebotViews ?? humanVsBot.googlebotViews30d;
-  const allTimeOtherBots = Math.max(
-    0,
-    (humanVsBot.allTimeBotViews ?? humanVsBot.botViews30d) - allTimeGooglebot
-  );
+  const outboundCtr =
+    totalCardViews > 0
+      ? ((totalWebsiteClicks / totalCardViews) * 100).toFixed(1)
+      : '0.0';
 
   const healthList = Object.values(healthResults);
   const downSites = healthList.filter((r) => r.status === 'down');
@@ -711,8 +716,8 @@ export default function AdminInsightsHub({
             <span className="text-[12.5px] font-semibold text-zinc-200">
               누적 조회수
             </span>
-            <span className="text-[11.5px] font-semibold text-[#ff8b5e] bg-[#e85d2a]/15 border border-[#e85d2a]/30 px-2 py-0.5 rounded-[2px] tabular-nums">
-              외부 클릭 {totalWebsiteClicks.toLocaleString()}회
+            <span className="text-[11px] font-medium text-zinc-300 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
+              툴 상세 {totalCardViews.toLocaleString()}회
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
@@ -731,29 +736,31 @@ export default function AdminInsightsHub({
           </div>
         </div>
 
-        {/* Card 5: Total Cumulative Googlebot Crawls + Today */}
+        {/* Card 5: Total Cumulative Outbound Clicks & CTR + Today / 7D */}
         <div className="bg-[#0e0e11] p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-zinc-200">
-              누적 구글봇 크롤링
+              누적 외부 클릭
             </span>
-            <span className="text-[11px] font-medium text-zinc-300 bg-white/[0.06] border border-white/[0.12] px-2 py-0.5 rounded-[2px] tabular-nums">
-              기타 봇 {allTimeOtherBots.toLocaleString()}회
+            <span className="text-[11.5px] font-semibold text-[#ff8b5e] bg-[#e85d2a]/15 border border-[#e85d2a]/30 px-2 py-0.5 rounded-[2px] tabular-nums">
+              클릭률 {outboundCtr}%
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
-                  {allTimeGooglebot.toLocaleString()}
+                  {totalWebsiteClicks.toLocaleString()}
                 </span>
                 <span className="text-sm font-medium text-zinc-300">회</span>
               </div>
               <p className="text-[12.5px] text-zinc-300 mt-1.5 tabular-nums">
-                오늘 <strong className="text-sky-400">+{humanVsBot.todayGooglebotViews.toLocaleString()}회</strong>
+                오늘 <strong className="text-emerald-400">+{todayWebsiteClicks.toLocaleString()}회</strong>
+                <span className="text-zinc-500 mx-1.5">·</span>
+                최근 7일 {last7dWebsiteClicks.toLocaleString()}회
               </p>
             </div>
-            <MiniSparkline values={dailyGooglebotViews14d} id="googlebot" />
+            <MiniSparkline values={dailyWebsiteClicks14d} id="outbound-clicks" />
           </div>
         </div>
 
