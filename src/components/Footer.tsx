@@ -74,7 +74,7 @@ export default function Footer() {
 
             {/* Compact Newsletter Form */}
             <div className="pt-2 max-w-sm">
-              <div className="text-xs font-bold uppercase tracking-[0.1em] text-neutral-300 mb-2">
+              <div className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-white mb-2.5">
                 Monthly E-Commerce Digest
               </div>
               <form className="flex gap-2" onSubmit={handleSubscribe}>
@@ -113,14 +113,14 @@ export default function Footer() {
 
           {/* Column 2: Categories */}
           <div className="lg:col-span-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
+            <h3 className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-white mb-4">
               Categories
             </h3>
             <ul className="space-y-2.5 text-[13.5px]">
               <li>
                 <Link
                   href="/category/visual-design"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Visual &amp; Design
                 </Link>
@@ -128,7 +128,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/category/copywriting-marketing"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Copywriting &amp; Marketing
                 </Link>
@@ -136,7 +136,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/category/store-optimization"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Store Optimization
                 </Link>
@@ -144,7 +144,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/category/automation"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Automation
                 </Link>
@@ -154,8 +154,8 @@ export default function Footer() {
 
           {/* Column 3: Buying Guides */}
           <div className="lg:col-span-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
-              <Link href="/best" className="hover:text-white transition-colors">
+            <h3 className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-white mb-4">
+              <Link href="/best" className="hover:text-neutral-300 transition-colors">
                 Buying Guides
               </Link>
             </h3>
@@ -163,7 +163,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/ai-product-photography"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   AI Product Photography
                 </Link>
@@ -171,7 +171,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/ai-fashion-apparel-tools"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Fashion &amp; Ghost Mannequin
                 </Link>
@@ -179,7 +179,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/ecommerce-video-ads"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   AI Video Ads &amp; UGC
                 </Link>
@@ -187,7 +187,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/background-remover-image-upscalers"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Background Removers &amp; Upscalers
                 </Link>
@@ -195,7 +195,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/shopify-cro-landing-pages"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Shopify CRO &amp; Landing Pages
                 </Link>
@@ -203,7 +203,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/shopify-email-sms-marketing"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Email &amp; SMS Marketing
                 </Link>
@@ -211,7 +211,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/amazon-marketplace-seller-tools"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   Marketplace &amp; Seller Ops
                 </Link>
@@ -219,7 +219,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/best/ai-customer-support-automation"
-                  className="text-neutral-300 hover:text-white transition-colors"
+                  className="text-neutral-400 hover:text-white transition-colors"
                 >
                   AI Support &amp; Automation
                 </Link>
@@ -228,10 +228,10 @@ export default function Footer() {
           </div>
 
           {/* Column 4: Free Calculators & Platform */}
-          <div className="lg:col-span-3 flex flex-col gap-6">
+          <div className="lg:col-span-3 flex flex-col gap-7">
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
-                <Link href="/tools" className="hover:text-white transition-colors">
+              <h3 className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-white mb-4">
+                <Link href="/tools" className="hover:text-neutral-300 transition-colors">
                   Free Calculators
                 </Link>
               </h3>
@@ -239,7 +239,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/tools/shopify-profit-calculator"
-                    className="text-neutral-300 hover:text-white transition-colors"
+                    className="text-neutral-400 hover:text-white transition-colors"
                   >
                     Shopify Profit Margin Calculator
                   </Link>
@@ -247,7 +247,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/tools/roas-calculator"
-                    className="text-neutral-300 hover:text-white transition-colors"
+                    className="text-neutral-400 hover:text-white transition-colors"
                   >
                     Break-Even ROAS Calculator
                   </Link>
@@ -256,22 +256,22 @@ export default function Footer() {
             </div>
 
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-3">
+              <h3 className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-white mb-3.5">
                 Platform
               </h3>
-              <ul className="space-y-2 text-[13.5px]">
+              <ul className="space-y-2.5 text-[13.5px]">
                 <li>
-                  <Link href="/pricing" className="text-neutral-300 hover:text-white transition-colors">
+                  <Link href="/pricing" className="text-neutral-400 hover:text-white transition-colors">
                     Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/manage" className="text-neutral-300 hover:text-white transition-colors">
+                  <Link href="/manage" className="text-neutral-400 hover:text-white transition-colors">
                     Find My Tools
                   </Link>
                 </li>
                 <li>
-                  <Link href="/?submit=true" className="text-neutral-300 hover:text-white transition-colors">
+                  <Link href="/?submit=true" className="text-neutral-400 hover:text-white transition-colors">
                     Submit a Tool
                   </Link>
                 </li>
@@ -289,9 +289,6 @@ export default function Footer() {
             </Link>
             <Link href="/privacy" className="hover:text-neutral-200 transition-colors">
               Privacy
-            </Link>
-            <Link href="/api/rss" className="hover:text-neutral-200 transition-colors">
-              RSS Feed
             </Link>
           </div>
         </div>
