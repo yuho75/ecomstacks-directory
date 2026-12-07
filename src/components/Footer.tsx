@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { CATEGORY_LIST } from '@/lib/categories';
+import { COLLECTION_LIST } from '@/lib/collections';
 
 export default function Footer() {
   const [email, setEmail] = useState('');
@@ -117,38 +119,16 @@ export default function Footer() {
               Categories
             </h3>
             <ul className="space-y-2.5 text-[13.5px]">
-              <li>
-                <Link
-                  href="/category/visual-design"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Visual &amp; Design
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/copywriting-marketing"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Copywriting &amp; Marketing
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/store-optimization"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Store Optimization
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/automation"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Automation
-                </Link>
-              </li>
+              {CATEGORY_LIST.map((cat) => (
+                <li key={cat.slug}>
+                  <Link
+                    href={`/category/${cat.slug}`}
+                    className="text-neutral-400 hover:text-white transition-colors"
+                  >
+                    {cat.name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -160,70 +140,16 @@ export default function Footer() {
               </Link>
             </h3>
             <ul className="space-y-2.5 text-[13.5px]">
-              <li>
-                <Link
-                  href="/best/ai-product-photography"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  AI Product Photography
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/best/ai-fashion-apparel-tools"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Fashion &amp; Ghost Mannequin
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/best/ecommerce-video-ads"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  AI Video Ads &amp; UGC
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/best/background-remover-image-upscalers"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Background Removers &amp; Upscalers
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/best/shopify-cro-landing-pages"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Shopify CRO &amp; Landing Pages
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/best/shopify-email-sms-marketing"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Email &amp; SMS Marketing
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/best/amazon-marketplace-seller-tools"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  Marketplace &amp; Seller Ops
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/best/ai-customer-support-automation"
-                  className="text-neutral-400 hover:text-white transition-colors"
-                >
-                  AI Support &amp; Automation
-                </Link>
-              </li>
+              {COLLECTION_LIST.map((col) => (
+                <li key={col.slug}>
+                  <Link
+                    href={`/best/${col.slug}`}
+                    className="text-neutral-400 hover:text-white transition-colors"
+                  >
+                    {col.shortName}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

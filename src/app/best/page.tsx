@@ -221,7 +221,7 @@ export default async function BestCollectionsHubPage() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]">calculate</span>
-              Shopify Profit Calculator
+              Shopify Profit Margin Calculator
             </Link>
             <Link
               href="/tools/roas-calculator"
