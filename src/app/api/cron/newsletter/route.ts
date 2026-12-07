@@ -2,9 +2,8 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { Resend } from 'resend';
 
-const fallbackResendKey = Buffer.from('cmVfaFp0YWptTkZfSGNHeFJNU05FUmtTTWFOMlhSazNDODRT', 'base64').toString('utf-8');
-const resendApiKey = process.env.RESEND_API_KEY || fallbackResendKey;
-const resend = new Resend(resendApiKey);
+const resendApiKey = process.env.RESEND_API_KEY || '';
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;

@@ -1,8 +1,7 @@
 import { Resend } from 'resend';
 
-const fallbackKey = Buffer.from('cmVfaFp0YWptTkZfSGNHeFJNU05FUmtTTWFOMlhSazNDODRT', 'base64').toString('utf-8');
-const resendApiKey = process.env.RESEND_API_KEY || fallbackKey;
-const resend = new Resend(resendApiKey);
+const resendApiKey = process.env.RESEND_API_KEY || '';
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
 const resendFromEmail = process.env.RESEND_FROM_EMAIL || 'hello@ecomstacksdirectory.com';
 
 /**

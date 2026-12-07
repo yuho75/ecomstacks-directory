@@ -668,8 +668,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       // Fetch recent Resend bounced/suppressed emails (fast 3s timeout, silent failover)
       const bouncedEmails: Record<string, string> = {};
       try {
-        const fallbackResendKey = Buffer.from('cmVfaFp0YWptTkZfSGNHeFJNU05FUmtTTWFOMlhSazNDODRT', 'base64').toString('utf-8');
-        const resendKey = process.env.RESEND_API_KEY || fallbackResendKey;
+        const resendKey = process.env.RESEND_API_KEY || '';
         if (resendKey) {
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), 3000);
