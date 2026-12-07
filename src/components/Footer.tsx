@@ -97,6 +97,12 @@ export default function Footer() {
             <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/amazon-marketplace-seller-tools">Seller Ops</Link>
           </div>
 
+          <div className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-1.5 mt-2">
+            <Link className="text-[12px] font-semibold text-neutral-400 hover:text-white transition-colors" href="/tools">Free Calculators</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/tools/shopify-profit-calculator">Shopify Profit Margin Calculator</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/tools/roas-calculator">Break-Even ROAS Calculator</Link>
+          </div>
+
           <nav className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-2 mt-3">
             <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/pricing">Pricing</Link>
             <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/terms">Terms</Link>

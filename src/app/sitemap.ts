@@ -67,6 +67,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
+  // 2c. Free E-Commerce Traffic-Magnet Calculators
+  const freeCalculatorRoutes: MetadataRoute.Sitemap = [
+    {
+      url: `${baseUrl}/tools`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/tools/shopify-profit-calculator`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/tools/roas-calculator`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+  ];
+
   // 3. Dynamic Tool Detail Pages + Alternatives Comparison Pages
   let dynamicRoutes: MetadataRoute.Sitemap = [];
   try {
@@ -107,5 +129,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Failed to fetch items for sitemap:', err);
   }
 
-  return [...staticRoutes, ...categoryRoutes, ...bestCollectionRoutes, ...dynamicRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...bestCollectionRoutes, ...freeCalculatorRoutes, ...dynamicRoutes];
 }

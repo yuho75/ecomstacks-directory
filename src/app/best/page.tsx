@@ -207,6 +207,32 @@ export default async function BestCollectionsHubPage() {
           ))}
         </section>
 
+        {/* Free Calculators Cross-Link */}
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-md md:p-lg flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-bold text-on-surface">Need to check your unit margins or ad ROAS first?</h2>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              Try our free browser-based e-commerce calculators with zero signup required.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/tools/shopify-profit-calculator"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+            >
+              <span className="material-symbols-outlined text-[15px]">calculate</span>
+              Shopify Profit Calculator
+            </Link>
+            <Link
+              href="/tools/roas-calculator"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+            >
+              <span className="material-symbols-outlined text-[15px]">monitoring</span>
+              Break-Even ROAS Calculator
+            </Link>
+          </div>
+        </section>
+
         {/* Category Links */}
         <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-md md:p-lg flex flex-wrap items-center justify-between gap-4">
           <div>
