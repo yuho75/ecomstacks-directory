@@ -87,6 +87,16 @@ export default function Footer() {
             <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/automation">Automation</Link>
           </div>
 
+          <div className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-1.5 mt-2.5">
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best">Best Tool Guides</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/ai-product-photography">AI Product Photography</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/ai-fashion-apparel-tools">Fashion &amp; Ghost Mannequin</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/ecommerce-video-ads">AI Video Ads</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/shopify-cro-landing-pages">Shopify CRO</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/shopify-email-sms-marketing">Email &amp; SMS</Link>
+            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/amazon-marketplace-seller-tools">Seller Ops</Link>
+          </div>
+
           <nav className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-2 mt-3">
             <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/pricing">Pricing</Link>
             <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/terms">Terms</Link>

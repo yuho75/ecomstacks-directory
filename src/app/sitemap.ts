@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { supabaseAdmin, supabase } from '@/lib/supabase';
 import { CATEGORY_LIST } from '@/lib/categories';
+import { COLLECTION_LIST } from '@/lib/collections';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -50,6 +51,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  // 2b. High-Intent Programmatic SEO "/best" Collection Guides
+  const bestCollectionRoutes: MetadataRoute.Sitemap = [
+    {
+      url: `${baseUrl}/best`,
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    ...COLLECTION_LIST.map((col) => ({
+      url: `${baseUrl}/best/${col.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'daily' as const,
+      priority: 0.9,
+    })),
+  ];
+
   // 3. Dynamic Tool Detail Pages + Alternatives Comparison Pages
   let dynamicRoutes: MetadataRoute.Sitemap = [];
   try {
@@ -90,5 +107,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Failed to fetch items for sitemap:', err);
   }
 
-  return [...staticRoutes, ...categoryRoutes, ...dynamicRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...bestCollectionRoutes, ...dynamicRoutes];
 }

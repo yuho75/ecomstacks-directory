@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { SEED_ITEMS } from '@/lib/seeds';
 import { getOptimizedCloudinaryUrl, formatDate, getHybridDetails } from '@/lib/utils';
 import { categoryToSlug } from '@/lib/categories';
+import { getCollectionsForItem } from '@/lib/collections';
 import type { Metadata } from 'next';
 import EditToolButton from '@/components/EditToolButton';
 import ItemViewTracker from '@/components/ItemViewTracker';
@@ -672,6 +673,37 @@ export default async function Page({ params }: PageProps) {
                   )}
                 </>
               )}
+
+              {/* Featured in Curated Buying Guides (Internal SEO Linking) */}
+              {(() => {
+                const relatedGuides = getCollectionsForItem(item);
+                if (relatedGuides.length === 0) return null;
+                return (
+                  <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-md tool-card-shadow">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-on-surface-variant mb-2.5 flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-primary text-[16px]">auto_awesome</span>
+                      Featured in Buying Guides
+                    </h3>
+                    <div className="flex flex-col gap-2">
+                      {relatedGuides.map((guide) => (
+                        <Link
+                          key={guide.slug}
+                          href={`/best/${guide.slug}`}
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-container-low hover:bg-primary/10 text-xs font-bold text-on-surface hover:text-primary transition-colors group"
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0 truncate">
+                            <span className="material-symbols-outlined text-[15px] text-primary shrink-0">{guide.icon}</span>
+                            <span className="truncate">Best {guide.shortName}</span>
+                          </span>
+                          <span className="material-symbols-outlined text-[15px] shrink-0 group-hover:translate-x-0.5 transition-transform">
+                            arrow_forward
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Official Maker Embed Badge */}
               <EmbedBadgeWidget itemId={item.id} itemTitle={item.title} compact />

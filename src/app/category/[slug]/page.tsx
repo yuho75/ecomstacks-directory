@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { supabaseAdmin, supabase } from '@/lib/supabase';
 import { CATEGORY_LIST, getCategoryBySlug } from '@/lib/categories';
+import { COLLECTION_LIST } from '@/lib/collections';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ToolCard from '@/components/ToolCard';
@@ -219,6 +220,29 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 {c.name}
               </Link>
             ))}
+          </div>
+
+          {/* Related Niche Buying Guides */}
+          <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-outline-variant/40">
+            <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mr-1">
+              Buying Guides:
+            </span>
+            {COLLECTION_LIST.filter((col) => col.primaryCategorySlug === cat.slug).map((col) => (
+              <Link
+                key={col.slug}
+                href={`/best/${col.slug}`}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+              >
+                <span className="material-symbols-outlined text-[14px]">{col.icon}</span>
+                Best {col.shortName}
+              </Link>
+            ))}
+            <Link
+              href="/best"
+              className="px-2.5 py-1 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary hover:underline"
+            >
+              All Guides →
+            </Link>
           </div>
         </section>
 
