@@ -1,114 +1,295 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 
 export default function Footer() {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [feedback, setFeedback] = useState('');
+
+  const handleSubscribe = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setStatus('loading');
+    setFeedback('');
+    try {
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      if (res.ok) {
+        setStatus('success');
+        setFeedback('Subscribed! Check your inbox next month.');
+        setEmail('');
+      } else {
+        setStatus('error');
+        setFeedback('Already subscribed or invalid email.');
+      }
+    } catch {
+      setStatus('error');
+      setFeedback('Network error. Please try again.');
+    }
+  };
+
   return (
-    <footer id="footer-anchor" className="w-full bg-[#09090b] border-t border-neutral-800 shrink-0 py-xl mt-auto">
-      <div className="max-w-container-max w-full mx-auto px-gutter grid grid-cols-1 md:grid-cols-2 gap-xl">
-        {/* Brand & Copyright */}
-        <div className="flex flex-col gap-md text-center md:text-left">
-          <div className="flex items-center justify-center md:justify-start gap-xs">
-            <div className="relative w-8 h-8 flex items-center justify-center bg-black rounded shrink-0 border border-neutral-800">
-              <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 3L21 7.5L12 12L3 7.5L12 3Z" fill="currentColor" fillOpacity="0.2" />
-                <path d="M3 12L12 16.5L21 12" />
-                <path d="M3 16.5L12 21L21 16.5" />
-              </svg>
+    <footer
+      id="footer-anchor"
+      className="w-full bg-[#09090b] border-t border-neutral-800/90 shrink-0 pt-14 pb-10 mt-auto text-left"
+    >
+      <div className="max-w-container-max w-full mx-auto px-gutter">
+        {/* Main 4-Column SaaS Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+          {/* Column 1: Brand + Newsletter */}
+          <div className="sm:col-span-2 lg:col-span-4 flex flex-col gap-4">
+            <Link href="/" className="inline-flex items-center gap-2.5 w-fit group">
+              <div className="relative w-8 h-8 flex items-center justify-center bg-black rounded shrink-0 border border-neutral-800 group-hover:border-neutral-600 transition-colors">
+                <svg
+                  className="w-4 h-4 text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path d="M12 3L21 7.5L12 12L3 7.5L12 3Z" fill="currentColor" fillOpacity="0.2" />
+                  <path d="M3 12L12 16.5L21 12" />
+                  <path d="M3 16.5L12 21L21 16.5" />
+                </svg>
+              </div>
+              <span
+                className="text-[22px] font-extrabold tracking-[-0.045em] text-white select-none"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                Ecom<span className="text-neutral-400">Stacks</span>
+              </span>
+            </Link>
+
+            <p className="text-sm text-neutral-400 leading-relaxed max-w-sm">
+              Discover the best high-converting micro-tools and AI stacks built specifically for e-commerce growth.
+            </p>
+
+            {/* Compact Newsletter Form */}
+            <div className="pt-2 max-w-sm">
+              <div className="text-xs font-bold uppercase tracking-[0.1em] text-neutral-300 mb-2">
+                Monthly E-Commerce Digest
+              </div>
+              <form className="flex gap-2" onSubmit={handleSubscribe}>
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onInvalid={(e) =>
+                    (e.target as HTMLInputElement).setCustomValidity('Please enter a valid email address.')
+                  }
+                  onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
+                  placeholder="you@store.com"
+                  className="flex-1 min-w-0 bg-neutral-900 border border-neutral-800 rounded-lg px-3.5 py-2 text-white text-sm placeholder:text-neutral-500 focus:outline-none focus:border-neutral-500 transition-colors"
+                />
+                <button
+                  type="submit"
+                  disabled={status === 'loading'}
+                  className="bg-white text-black font-bold px-4 py-2 rounded-lg text-sm hover:bg-neutral-200 disabled:opacity-60 transition-colors shrink-0 cursor-pointer"
+                >
+                  {status === 'loading' ? '...' : 'Subscribe'}
+                </button>
+              </form>
+              {feedback && (
+                <p
+                  className={`text-xs mt-2 font-medium ${
+                    status === 'success' ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {feedback}
+                </p>
+              )}
             </div>
-            <span 
-              className="text-[24px] font-extrabold tracking-[-0.045em] text-white select-none" 
-              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-            >
-              Ecom<span className="text-neutral-400">Stacks</span>
-            </span>
           </div>
-          <p className="font-body-md text-neutral-400 max-w-sm">
-            Discover the best high-converting micro-tools built specifically for e-commerce growth.
-          </p>
-          <p className="font-body-sm text-neutral-600 mt-auto">
-            &copy; {new Date().getFullYear()} EcomStacks. All rights reserved.
-          </p>
+
+          {/* Column 2: Categories */}
+          <div className="lg:col-span-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
+              Categories
+            </h3>
+            <ul className="space-y-2.5 text-[13.5px]">
+              <li>
+                <Link
+                  href="/category/visual-design"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Visual &amp; Design
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/category/copywriting-marketing"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Copywriting &amp; Marketing
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/category/store-optimization"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Store Optimization
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/category/automation"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Automation
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Buying Guides */}
+          <div className="lg:col-span-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
+              Buying Guides
+            </h3>
+            <ul className="space-y-2.5 text-[13.5px]">
+              <li>
+                <Link
+                  href="/best/ai-product-photography"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  AI Product Photography
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/best/ai-fashion-apparel-tools"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Fashion &amp; Ghost Mannequin
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/best/ecommerce-video-ads"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  AI Video Ads &amp; UGC
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/best/shopify-cro-landing-pages"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Shopify CRO &amp; Landing Pages
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/best/shopify-email-sms-marketing"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Email &amp; SMS Marketing
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/best/amazon-marketplace-seller-tools"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Marketplace &amp; Seller Ops
+                </Link>
+              </li>
+              <li className="pt-0.5">
+                <Link
+                  href="/best"
+                  className="text-white font-semibold hover:text-neutral-300 transition-colors inline-flex items-center gap-1"
+                >
+                  View all 8 guides →
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 4: Free Calculators & Platform */}
+          <div className="lg:col-span-3 flex flex-col gap-6">
+            <div>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
+                Free Calculators
+              </h3>
+              <ul className="space-y-2.5 text-[13.5px]">
+                <li>
+                  <Link
+                    href="/tools/shopify-profit-calculator"
+                    className="text-neutral-300 hover:text-white transition-colors"
+                  >
+                    Shopify Profit Margin Calculator
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/tools/roas-calculator"
+                    className="text-neutral-300 hover:text-white transition-colors"
+                  >
+                    Break-Even ROAS Calculator
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/tools"
+                    className="text-neutral-400 hover:text-white transition-colors"
+                  >
+                    All Free Tools →
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-3">
+                Platform
+              </h3>
+              <ul className="space-y-2 text-[13.5px]">
+                <li>
+                  <Link href="/pricing" className="text-neutral-300 hover:text-white transition-colors">
+                    Pricing
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/manage" className="text-neutral-300 hover:text-white transition-colors">
+                    Find My Tools
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/?submit=true" className="text-neutral-300 hover:text-white transition-colors">
+                    Submit a Tool
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
         </div>
 
-        {/* Newsletter Subscription */}
-        <div className="flex flex-col items-center md:items-end text-center md:text-right gap-sm">
-          <h4 className="text-white font-bold text-lg">Monthly E-Commerce Tools</h4>
-          <p className="text-neutral-400 text-sm mb-2 max-w-xs">
-            Get the best new e-commerce growth tools delivered directly to your inbox.
-          </p>
-          <form 
-            className="flex w-full max-w-sm gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.target as HTMLFormElement;
-              const emailInput = form.elements.namedItem('email') as HTMLInputElement;
-              const email = emailInput.value;
-              if (!email) return;
-              try {
-                const res = await fetch('/api/subscribe', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ email })
-                });
-                if (res.ok) {
-                  alert('Successfully subscribed!');
-                  emailInput.value = '';
-                } else {
-                  alert('Failed to subscribe or already subscribed.');
-                }
-              } catch (err) {
-                alert('Network error. Please try again.');
-              }
-            }}
-          >
-            <input 
-              name="email"
-              type="email" 
-              required
-              onInvalid={(e) => (e.target as HTMLInputElement).setCustomValidity('Please fill out this field.')}
-              onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
-              placeholder="you@example.com" 
-              className="flex-1 bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-primary transition-colors"
-            />
-            <button 
-              type="submit" 
-              className="bg-white text-black font-bold px-4 py-2 rounded-lg text-sm hover:bg-neutral-200 transition-colors"
-            >
-              Subscribe
-            </button>
-          </form>
-          
-          <div className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-2 mt-6">
-            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/visual-design">Visual &amp; Design</Link>
-            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/copywriting-marketing">Copywriting &amp; Marketing</Link>
-            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/store-optimization">Store Optimization</Link>
-            <Link className="text-[13px] font-bold text-neutral-400 hover:text-white transition-colors" href="/category/automation">Automation</Link>
+        {/* Bottom Legal Bar */}
+        <div className="mt-12 pt-6 border-t border-neutral-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
+          <p>&copy; {new Date().getFullYear()} EcomStacks. All rights reserved.</p>
+          <div className="flex items-center gap-6">
+            <Link href="/terms" className="hover:text-neutral-200 transition-colors">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-neutral-200 transition-colors">
+              Privacy
+            </Link>
+            <Link href="/api/rss" className="hover:text-neutral-200 transition-colors">
+              RSS Feed
+            </Link>
           </div>
-
-          <div className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-1.5 mt-2.5">
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best">Best Tool Guides</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/ai-product-photography">AI Product Photography</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/ai-fashion-apparel-tools">Fashion &amp; Ghost Mannequin</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/ecommerce-video-ads">AI Video Ads</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/shopify-cro-landing-pages">Shopify CRO</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/shopify-email-sms-marketing">Email &amp; SMS</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/best/amazon-marketplace-seller-tools">Seller Ops</Link>
-          </div>
-
-          <div className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-1.5 mt-2">
-            <Link className="text-[12px] font-semibold text-neutral-400 hover:text-white transition-colors" href="/tools">Free Calculators</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/tools/shopify-profit-calculator">Shopify Profit Margin Calculator</Link>
-            <Link className="text-[12px] font-semibold text-neutral-500 hover:text-white transition-colors" href="/tools/roas-calculator">Break-Even ROAS Calculator</Link>
-          </div>
-
-          <nav className="flex flex-wrap justify-center md:justify-end gap-x-md gap-y-2 mt-3">
-            <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/pricing">Pricing</Link>
-            <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/terms">Terms</Link>
-            <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/privacy">Privacy</Link>
-            <Link className="text-[15px] font-extrabold tracking-[-0.045em] text-neutral-500 hover:text-white transition-colors" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} href="/manage">Find My Tools</Link>
-          </nav>
         </div>
       </div>
     </footer>
