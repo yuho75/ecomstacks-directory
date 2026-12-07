@@ -155,7 +155,9 @@ export default function Footer() {
           {/* Column 3: Buying Guides */}
           <div className="lg:col-span-3">
             <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
-              Buying Guides
+              <Link href="/best" className="hover:text-white transition-colors">
+                Buying Guides
+              </Link>
             </h3>
             <ul className="space-y-2.5 text-[13.5px]">
               <li>
@@ -184,6 +186,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/best/background-remover-image-upscalers"
+                  className="text-neutral-300 hover:text-white transition-colors"
+                >
+                  Background Removers &amp; Upscalers
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/best/shopify-cro-landing-pages"
                   className="text-neutral-300 hover:text-white transition-colors"
                 >
@@ -206,12 +216,12 @@ export default function Footer() {
                   Marketplace &amp; Seller Ops
                 </Link>
               </li>
-              <li className="pt-0.5">
+              <li>
                 <Link
-                  href="/best"
-                  className="text-white font-semibold hover:text-neutral-300 transition-colors inline-flex items-center gap-1"
+                  href="/best/ai-customer-support-automation"
+                  className="text-neutral-300 hover:text-white transition-colors"
                 >
-                  View all 8 guides →
+                  AI Support &amp; Automation
                 </Link>
               </li>
             </ul>
@@ -221,7 +231,9 @@ export default function Footer() {
           <div className="lg:col-span-3 flex flex-col gap-6">
             <div>
               <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400 mb-4">
-                Free Calculators
+                <Link href="/tools" className="hover:text-white transition-colors">
+                  Free Calculators
+                </Link>
               </h3>
               <ul className="space-y-2.5 text-[13.5px]">
                 <li>
@@ -238,14 +250,6 @@ export default function Footer() {
                     className="text-neutral-300 hover:text-white transition-colors"
                   >
                     Break-Even ROAS Calculator
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/tools"
-                    className="text-neutral-400 hover:text-white transition-colors"
-                  >
-                    All Free Tools →
                   </Link>
                 </li>
               </ul>
