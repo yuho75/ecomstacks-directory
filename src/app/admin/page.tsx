@@ -665,14 +665,23 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       const totalCardViews = Object.values(itemClickStats).reduce((s, x) => s + (x.cardViews || 0), 0);
       const totalWebsiteClicks = Object.values(itemClickStats).reduce((s, x) => s + (x.websiteClicks || 0), 0);
 
-      // Fetch recent Resend bounced/suppressed emails (fast 3s timeout, silent failover)
+      // Fetch recent Resend bounced/suppressed emails & check Resend API health (fast 3s timeout, no-store)
       const bouncedEmails: Record<string, string> = {};
+      let resendHealth: { status: 'ok' | 'missing_key' | 'error'; message?: string } = {
+        status: 'ok',
+      };
       try {
         const resendKey = process.env.RESEND_API_KEY || '';
-        if (resendKey) {
+        if (!resendKey) {
+          resendHealth = {
+            status: 'missing_key',
+            message: 'RESEND_API_KEY 환경변수가 설정되지 않았습니다.',
+          };
+        } else {
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), 3000);
           const resendRes = await fetch('https://api.resend.com/emails?limit=100', {
+            cache: 'no-store',
             signal: ctrl.signal,
             headers: {
               Authorization: `Bearer ${resendKey}`,
@@ -694,9 +703,29 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 }
               }
             }
+          } else {
+            let errDetail = resendRes.statusText || 'API 요청 실패';
+            try {
+              const errJson = await resendRes.json();
+              if (errJson?.message) errDetail = String(errJson.message);
+            } catch {
+              // ignore non-json error body
+            }
+            resendHealth = {
+              status: 'error',
+              message: `HTTP ${resendRes.status} (${errDetail})`,
+            };
           }
         }
-      } catch (resendErr) {
+      } catch (resendErr: unknown) {
+        const errObj = resendErr as { name?: string; message?: string };
+        resendHealth = {
+          status: 'error',
+          message:
+            errObj?.name === 'AbortError'
+              ? 'Resend API 응답 시간 초과 (3초)'
+              : errObj?.message || 'Resend API 연결 실패',
+        };
         console.warn('Resend bounce fetch skipped:', resendErr);
       }
 
@@ -742,6 +771,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         totalCardViews,
         totalWebsiteClicks,
         bouncedEmails,
+        resendHealth,
       };
     } catch (err) {
       console.error('Failed to establish database fetch for admin workspace:', err);

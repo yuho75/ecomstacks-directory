@@ -73,6 +73,10 @@ export interface AdminInsightsData {
   totalCardViews?: number;
   totalWebsiteClicks?: number;
   bouncedEmails: Record<string, string>;
+  resendHealth?: {
+    status: 'ok' | 'missing_key' | 'error';
+    message?: string;
+  };
 }
 
 export interface AdminAnalyticsSummary {
@@ -274,7 +278,10 @@ export default function AdminInsightsHub({
     dailyGooglebotViews14d = [],
     totalWebsiteClicks = 0,
     bouncedEmails,
+    resendHealth,
   } = insights;
+
+  const isResendError = Boolean(resendHealth && resendHealth.status !== 'ok');
 
   const progressPct = Math.min(
     100,
@@ -516,6 +523,25 @@ export default function AdminInsightsHub({
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             순수 사람 기준 (봇 제외 · 한국시간)
           </span>
+          {resendHealth && (
+            isResendError ? (
+              <span
+                title={resendHealth.message || 'Resend API 연결 오류'}
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-200 bg-rose-500/20 border border-rose-500/45 px-2.5 py-0.5 rounded-[2px]"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping" />
+                메일 API 오류
+              </span>
+            ) : (
+              <span
+                title="Resend 이메일 발송 API 정상 연결됨"
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-[2px]"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                메일 API 정상
+              </span>
+            )
+          )}
         </div>
 
         <button
@@ -540,6 +566,50 @@ export default function AdminInsightsHub({
           )}
         </button>
       </div>
+
+      {isResendError && (
+        <div
+          role="alert"
+          className="bg-rose-950/70 border border-rose-500/50 rounded-[3px] px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="material-symbols-outlined text-rose-400 text-[22px] shrink-0 mt-0.5">
+              error
+            </span>
+            <div className="min-w-0">
+              <div className="text-[13.5px] font-bold text-rose-100">
+                Resend 메일 API 연결 오류 — 신규 툴 알림·승인 메일이 발송되지 않을 수 있습니다.
+              </div>
+              <p className="text-[12.5px] text-rose-200/90 mt-1 break-words">
+                원인: <span className="font-semibold text-white">{resendHealth?.message || '알 수 없는 오류'}</span>
+                <span className="text-rose-300/80 ml-2">
+                  (Resend에서 새 API 키 발급 후 Vercel 환경변수 <code className="px-1 py-0.5 rounded bg-black/40 text-rose-100">RESEND_API_KEY</code>를 갱신하고 재배포하세요)
+                </span>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="https://resend.com/api-keys"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 bg-rose-500 hover:bg-rose-400 text-white text-[12px] font-bold px-3 py-1.5 rounded-[3px] transition-colors"
+            >
+              Resend API 키 확인
+              <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+            </a>
+            <a
+              href="https://vercel.com/dashboard"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 text-rose-100 border border-rose-400/35 text-[12px] font-semibold px-3 py-1.5 rounded-[3px] transition-colors"
+            >
+              Vercel 설정
+              <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+            </a>
+          </div>
+        </div>
+      )}
 
       {scanError && (
         <div className="bg-rose-500/15 border border-rose-500/35 text-rose-200 text-[13px] font-medium px-3.5 py-2.5 rounded-[3px]">
@@ -721,10 +791,14 @@ export default function AdminInsightsHub({
             <div className="bg-[#16161b] border border-white/[0.1] rounded-[2px] py-2 text-center">
               <span
                 className={`block text-lg font-extrabold tabular-nums ${
-                  bouncedEntries.length > 0 ? 'text-[#ff6f3c]' : 'text-zinc-300'
+                  isResendError
+                    ? 'text-rose-400'
+                    : bouncedEntries.length > 0
+                      ? 'text-[#ff6f3c]'
+                      : 'text-zinc-300'
                 }`}
               >
-                {bouncedEntries.length}
+                {isResendError ? '오류' : bouncedEntries.length}
               </span>
               <span className="text-[11px] font-medium text-zinc-300">메일반송</span>
             </div>
@@ -1283,9 +1357,16 @@ export default function AdminInsightsHub({
             <div className="border border-white/[0.12] rounded-[3px] p-4 bg-[#151519]">
               <h4 className="text-[13px] font-bold text-[#ff8b5e] mb-3 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[16px]">unsubscribe</span>
-                Resend 반송 / 차단 이메일 ({bouncedEntries.length})
+                Resend 반송 / 차단 이메일 ({isResendError ? '오류' : bouncedEntries.length})
               </h4>
-              {bouncedEntries.length === 0 ? (
+              {isResendError ? (
+                <p className="text-[12.5px] text-rose-300 font-semibold py-2 leading-relaxed">
+                  Resend API 연결 실패로 반송 내역을 불러오지 못했습니다.
+                  <span className="block text-[11.5px] text-rose-200/80 font-normal mt-1">
+                    {resendHealth?.message}
+                  </span>
+                </p>
+              ) : bouncedEntries.length === 0 ? (
                 <p className="text-[12.5px] text-emerald-300 font-semibold py-2">
                   최근 100건 발송 중 반송·차단 이메일이 없습니다.
                 </p>
