@@ -9,6 +9,8 @@ export interface HealthCheckResult {
   status: 'ok' | 'protected' | 'down';
   httpStatus: number | null;
   error?: string;
+  severity?: 'likely_dead' | 'check_manually';
+  reasonKo?: string;
   hasBadge: boolean;
 }
 
@@ -1277,11 +1279,11 @@ export default function AdminInsightsHub({
         {/* Sub-tab 4: Site Health, Badges & Resend Bounces */}
         {activeRankTab === 'health' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Broken Links */}
+            {/* Broken / Needs-Check Links */}
             <div className="border border-white/[0.12] rounded-[3px] p-4 bg-[#151519]">
               <h4 className="text-[13px] font-bold text-rose-300 mb-3 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[16px]">link_off</span>
-                접속 불가 사이트 ({downSites.length})
+                접속 불가 · 확인 필요 ({downSites.length})
               </h4>
               {healthList.length === 0 ? (
                 <p className="text-[12.5px] text-zinc-300 leading-relaxed py-2">
@@ -1292,29 +1294,53 @@ export default function AdminInsightsHub({
                   접속 불가(죽은 링크) 사이트가 없습니다.
                 </p>
               ) : (
-                <ul className="space-y-2 max-h-[220px] overflow-y-auto text-[12.5px]">
-                  {downSites.map((s) => (
-                    <li
-                      key={s.id}
-                      className="p-2.5 rounded-[3px] bg-rose-500/15 border border-rose-500/35"
-                    >
-                      <div className="font-bold text-rose-100">{s.title}</div>
-                      <a
-                        href={s.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[12px] text-rose-200 hover:underline truncate block mt-0.5"
+                <ul className="space-y-2.5 max-h-[260px] overflow-y-auto text-[12.5px]">
+                  {downSites.map((s) => {
+                    const isLikelyDead = s.severity === 'likely_dead';
+                    return (
+                      <li
+                        key={s.id}
+                        className={`p-2.5 rounded-[3px] border ${
+                          isLikelyDead
+                            ? 'bg-rose-500/15 border-rose-500/40'
+                            : 'bg-amber-500/10 border-amber-500/35'
+                        }`}
                       >
-                        {s.url}
-                      </a>
-                      <div className="font-mono text-[11px] text-rose-300 mt-1">{s.error}</div>
-                    </li>
-                  ))}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] shrink-0 ${
+                                isLikelyDead
+                                  ? 'bg-rose-500/30 text-rose-100 border border-rose-400/40'
+                                  : 'bg-amber-500/25 text-amber-100 border border-amber-400/40'
+                              }`}
+                            >
+                              {isLikelyDead ? '폐쇄 의심' : '직접 확인'}
+                            </span>
+                            <span className="font-bold text-white truncate">{s.title}</span>
+                          </div>
+                          <a
+                            href={s.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[11px] font-bold text-zinc-100 bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-[2px] shrink-0 transition-colors"
+                          >
+                            직접 열기
+                            <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                          </a>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 truncate mt-1">{s.url}</div>
+                        <div className="text-[11.5px] text-zinc-200 mt-1.5 leading-snug">
+                          {s.reasonKo || s.error}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               {protectedSites.length > 0 && (
                 <p className="text-[11.5px] text-zinc-400 mt-3 leading-relaxed">
-                  ※ 봇 방화벽(HTTP 403/429) {protectedSites.length}개는 정상 운영 중일 가능성이 높습니다.
+                  ※ 방화벽 차단(HTTP 403/429/520 등) <strong className="text-zinc-200">{protectedSites.length}개</strong>는 봇 차단일 뿐 정상 운영 중일 가능성이 높아 자동 제외했습니다.
                 </p>
               )}
             </div>
