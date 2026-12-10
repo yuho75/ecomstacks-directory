@@ -1,7 +1,8 @@
 /**
- * Automatically fetches live website context and calls Gemini 2.5 Flash
+ * Automatically fetches live website context and calls Gemini (default: gemini-2.5-flash,
+ * configurable via GEMINI_MODEL env var, with automatic retry and gemini-flash-latest fallback)
  * to generate accurate, structured directory listing details, In-Depth Review,
- * Key Features, and 4 authentic Customer Reviews upon admin approval.
+ * Key Features, and 4 authentic Customer Reviews upon admin approval or manual trigger.
  */
 
 export interface GeneratedToolEnrichment {
@@ -52,11 +53,13 @@ function stripHtmlToText(html: string, maxChars: number): string {
   return `${header}\n${lines.join('\n')}`.trim().slice(0, maxChars);
 }
 
-async function safeFetchPage(targetUrl: string, timeoutMs = 5000): Promise<string> {
+async function safeFetchPage(targetUrl: string, timeoutMs = 4500): Promise<string> {
+  if (!targetUrl) return '';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(targetUrl, {
+      cache: 'no-store',
       signal: controller.signal,
       headers: {
         'User-Agent':
@@ -66,8 +69,7 @@ async function safeFetchPage(targetUrl: string, timeoutMs = 5000): Promise<strin
       },
     });
     if (!res.ok) return '';
-    const html = await res.text();
-    return html;
+    return await res.text();
   } catch {
     return '';
   } finally {
@@ -78,21 +80,126 @@ async function safeFetchPage(targetUrl: string, timeoutMs = 5000): Promise<strin
 async function fetchWebsiteContext(url: string): Promise<string> {
   if (!url || !/^https?:\/\//i.test(url)) return '';
 
-  const base = url.replace(/\/+$/, '');
-  const pricingUrl = `${base}/pricing`;
+  // Safely build /pricing URL from clean origin (avoids appending /pricing to ?utm_source=... query strings)
+  let pricingUrl = '';
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    // Skip /pricing fetch on app store listing domains where /pricing is not the tool's page
+    if (!host.includes('apps.shopify.com') && !host.includes('itch.io') && !host.includes('github.com')) {
+      pricingUrl = `${parsed.origin}/pricing`;
+    }
+  } catch {
+    pricingUrl = '';
+  }
 
   const [homeHtml, pricingHtml] = await Promise.all([
-    safeFetchPage(url, 5500),
-    safeFetchPage(pricingUrl, 4500),
+    safeFetchPage(url, 4500),
+    pricingUrl ? safeFetchPage(pricingUrl, 3500) : Promise.resolve(''),
   ]);
 
-  const homeText = homeHtml ? stripHtmlToText(homeHtml, 5000) : '';
-  const pricingText = pricingHtml ? stripHtmlToText(pricingHtml, 2500) : '';
+  const homeText = homeHtml ? stripHtmlToText(homeHtml, 4500) : '';
+  const pricingText = pricingHtml ? stripHtmlToText(pricingHtml, 2200) : '';
 
   const parts: string[] = [];
   if (homeText) parts.push(`--- HOMEPAGE CONTENT ---\n${homeText}`);
   if (pricingText) parts.push(`--- PRICING PAGE CONTENT ---\n${pricingText}`);
   return parts.join('\n\n');
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function callGeminiOnce(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  thinkingBudget: number | null,
+  timeoutMs: number
+): Promise<{ parsed: GeneratedToolEnrichment | null; status?: number; retryable: boolean; errorMsg?: string }> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`;
+
+  const generationConfig: Record<string, any> = {
+    response_mime_type: 'application/json',
+    temperature: 0.4,
+  };
+  if (thinkingBudget !== null) {
+    generationConfig.thinkingConfig = { thinkingBudget };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig,
+      }),
+    });
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error(`❌ Gemini (${model}, budget=${thinkingBudget}) HTTP ${res.status}:`, errorText.slice(0, 300));
+
+      // If a model rejects thinkingConfig with HTTP 400, retry immediately without thinkingConfig
+      if (res.status === 400 && thinkingBudget !== null && /thinking/i.test(errorText)) {
+        clearTimeout(timer);
+        return callGeminiOnce(apiKey, model, prompt, null, timeoutMs);
+      }
+
+      const retryable = res.status === 429 || res.status >= 500 || res.status === 404;
+      return { parsed: null, status: res.status, retryable, errorMsg: `HTTP ${res.status}` };
+    }
+
+    const data = await res.json();
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    // Pick the non-thought text part when thinking tokens are present
+    const textPart = parts.find((p: any) => typeof p?.text === 'string' && !p?.thought) || parts[0];
+    const textResponse = textPart?.text;
+    if (!textResponse) {
+      console.error(`❌ Empty response from Gemini (${model}).`);
+      return { parsed: null, retryable: true, errorMsg: 'Empty response' };
+    }
+
+    let cleanText = String(textResponse).trim();
+    if (cleanText.startsWith('```')) {
+      cleanText = cleanText.replace(/^```(json)?/i, '').trim();
+      cleanText = cleanText.replace(/```$/, '').trim();
+    }
+
+    const parsed = JSON.parse(cleanText) as GeneratedToolEnrichment;
+
+    if (
+      !parsed?.detailed_overview_json?.overview ||
+      !parsed?.detailed_overview_json?.target_audience ||
+      !Array.isArray(parsed?.detailed_overview_json?.pros) ||
+      parsed.detailed_overview_json.pros.length === 0 ||
+      !Array.isArray(parsed?.detailed_overview_json?.cons) ||
+      parsed.detailed_overview_json.cons.length === 0 ||
+      !Array.isArray(parsed?.detailed_overview_json?.deep_dive) ||
+      parsed.detailed_overview_json.deep_dive.length === 0 ||
+      !Array.isArray(parsed?.key_features) ||
+      parsed.key_features.length < 3 ||
+      !Array.isArray(parsed?.reviews) ||
+      parsed.reviews.length < 4
+    ) {
+      console.error(`❌ Gemini (${model}) returned incomplete structure:`, Object.keys(parsed || {}));
+      return { parsed: null, retryable: true, errorMsg: 'Incomplete JSON structure' };
+    }
+
+    return { parsed, retryable: false };
+  } catch (err: any) {
+    console.error(`❌ Gemini (${model}) exception:`, err?.name === 'AbortError' ? 'Timeout' : err);
+    return { parsed: null, retryable: true, errorMsg: err?.name === 'AbortError' ? 'Timeout' : String(err?.message || err) };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function generateToolDetailsWithAI(
@@ -109,8 +216,6 @@ export async function generateToolDetailsWithAI(
 
   // 1. Scrape real website text so Gemini stays strictly factual
   const websiteContext = await fetchWebsiteContext(url);
-
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
   const prompt = `You are a meticulous tech directory editor and product analyst.
 Your task is to analyze the submitted software tool below using ONLY factual information from its actual website content (if provided) and submitted description, and return a strictly valid JSON object for its directory listing page.
@@ -191,67 +296,31 @@ CRITICAL RULES FOR REVIEWS:
 3. Review content must sound authentic, natural, and specific to what this actual tool does.
 4. All output must be in clean English.`;
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
+  // Quality-first attempt plan:
+  // 1) Primary stable model (env GEMINI_MODEL or gemini-2.5-flash) with light thinkingBudget=512 (fast + high quality)
+  // 2) Retry same primary model after brief backoff on transient 429/503/JSON error
+  // 3) Fallback to rolling 'gemini-flash-latest' with thinkingBudget=0 so deprecated models or outages never leave blank pages
+  const primaryModel = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const attempts: { model: string; budget: number | null; timeoutMs: number }[] = [
+    { model: primaryModel, budget: 512, timeoutMs: 20000 },
+    { model: primaryModel, budget: 512, timeoutMs: 18000 },
+    { model: 'gemini-flash-latest', budget: 0, timeoutMs: 15000 },
+  ];
 
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: prompt }],
-          },
-        ],
-        generationConfig: {
-          response_mime_type: 'application/json',
-          temperature: 0.4,
-        },
-      }),
-    });
-
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      const errorText = await res.text();
-      console.error('❌ Gemini API request failed:', errorText);
-      return null;
+  for (let i = 0; i < attempts.length; i++) {
+    const { model, budget, timeoutMs } = attempts[i];
+    if (i > 0) {
+      await sleep(1200);
     }
-
-    const data = await res.json();
-    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!textResponse) {
-      console.error('❌ Empty response from Gemini API.');
-      return null;
+    const result = await callGeminiOnce(apiKey, model, prompt, budget, timeoutMs);
+    if (result.parsed) {
+      return result.parsed;
     }
-
-    let cleanText = textResponse.trim();
-    if (cleanText.startsWith('```')) {
-      cleanText = cleanText.replace(/^```(json)?/i, '').trim();
-      cleanText = cleanText.replace(/```$/, '').trim();
+    if (!result.retryable && i === 0) {
+      // Non-retryable auth/quota error — still try fallback once only if 404/model issue
+      if (result.status !== 404) break;
     }
-
-    const parsed = JSON.parse(cleanText) as GeneratedToolEnrichment;
-
-    // Validate minimum required structure
-    if (
-      !parsed?.detailed_overview_json?.overview ||
-      !Array.isArray(parsed?.key_features) ||
-      parsed.key_features.length < 3 ||
-      !Array.isArray(parsed?.reviews) ||
-      parsed.reviews.length < 4
-    ) {
-      console.error('❌ Gemini API returned incomplete structure:', Object.keys(parsed || {}));
-      return null;
-    }
-
-    return parsed;
-  } catch (err) {
-    console.error('❌ generateToolDetailsWithAI exception:', err);
-    return null;
   }
+
+  return null;
 }

@@ -151,10 +151,11 @@ export async function approveItem(id: string, secretKey: string | null) {
     }
   }
 
-  // Instantly revalidate the Landing Page, Pricing (Early Bird count), Detail Page, and Admin cache
+  // Instantly revalidate the Landing Page, Pricing (Early Bird count), Detail Page, Buying Guides, and Admin cache
   try {
     revalidatePath('/');
     revalidatePath('/pricing');
+    revalidatePath('/best');
     revalidatePath(`/items/${id}`);
     revalidatePath('/admin');
   } catch (revalErr) {
@@ -162,6 +163,124 @@ export async function approveItem(id: string, secretKey: string | null) {
   }
 
   return { success: true, aiEnriched, reviewsInserted };
+}
+
+/**
+ * Server Action: Manually triggers Gemini AI enrichment (Overview, In-Depth Review,
+ * Key Features, and 4 initial Customer Reviews) for an already-approved or pending tool
+ * when auto-enrichment was missed or needs regeneration.
+ */
+export async function enrichItemWithAI(id: string, secretKey: string | null) {
+  const adminSecret = process.env.ADMIN_SECRET_KEY || 'secret-key-123';
+  const cookieStore = cookies();
+  const isSessionAuth = cookieStore.get('ecomstacks_admin_session')?.value === 'authenticated';
+  const isKeyAuth = secretKey === adminSecret;
+
+  if (!isSessionAuth && !isKeyAuth) {
+    throw new Error('Unauthorized: Invalid admin credentials.');
+  }
+
+  const isBypass = process.env.NEXT_PUBLIC_MOCK_BYPASS === 'true';
+  const isPlaceholder =
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL.includes('placeholder');
+
+  if (isPlaceholder || isBypass) {
+    return { success: false, error: 'AI enrichment requires live Supabase mode.' };
+  }
+
+  const { data: itemData, error: fetchError } = await supabaseAdmin
+    .from('items')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (fetchError || !itemData) {
+    throw new Error('Tool not found in database.');
+  }
+
+  const { count: existingReviewsCount } = await supabaseAdmin
+    .from('reviews')
+    .select('*', { count: 'exact', head: true })
+    .eq('item_id', id);
+
+  const needsReviews = (existingReviewsCount || 0) === 0;
+
+  const { generateToolDetailsWithAI } = await import('@/lib/gemini');
+  const generated = await generateToolDetailsWithAI(
+    itemData.title,
+    itemData.url,
+    itemData.description || '',
+    itemData.category || ''
+  );
+
+  if (!generated) {
+    return {
+      success: false,
+      aiEnriched: false,
+      reviewsInserted: 0,
+      error: 'Gemini AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    };
+  }
+
+  const updatePayload: Record<string, any> = {
+    detailed_overview: JSON.stringify(generated.detailed_overview_json),
+    key_features: generated.key_features.slice(0, 3),
+    key_features_descriptions: generated.key_features_descriptions.slice(0, 3),
+  };
+
+  let reviewsInserted = 0;
+  if (needsReviews && Array.isArray(generated.reviews) && generated.reviews.length > 0) {
+    const topFour = generated.reviews.slice(0, 4);
+    updatePayload.rating = 5.0;
+    updatePayload.rating_count = topFour.length;
+    updatePayload.customer_review = topFour[0]?.content || null;
+    updatePayload.customer_review_author = topFour[0]?.author || null;
+    updatePayload.customer_review_2 = topFour[1]?.content || null;
+    updatePayload.customer_review_2_author = topFour[1]?.author || null;
+
+    const reviewRows = topFour.map((rev) => ({
+      item_id: id,
+      author: String(rev.author || 'Alex Morgan').split(',')[0].trim(),
+      rating: typeof rev.rating === 'number' ? Math.min(5, Math.max(4, Math.round(rev.rating))) : 5,
+      content: String(rev.content || '').trim(),
+      status: 'approved',
+    }));
+
+    const { error: revError } = await supabaseAdmin.from('reviews').insert(reviewRows);
+    if (!revError) {
+      reviewsInserted = reviewRows.length;
+    } else {
+      console.error('Failed to insert generated reviews during manual enrich:', revError);
+    }
+  }
+
+  const { error: updateErr } = await supabaseAdmin
+    .from('items')
+    .update(updatePayload)
+    .eq('id', id);
+
+  if (updateErr) {
+    throw new Error(`Database update failed: ${updateErr.message}`);
+  }
+
+  try {
+    revalidatePath('/');
+    revalidatePath('/best');
+    revalidatePath(`/items/${id}`);
+    revalidatePath('/admin');
+  } catch (revalErr) {
+    console.warn('Revalidation warning:', revalErr);
+  }
+
+  return {
+    success: true,
+    aiEnriched: true,
+    reviewsInserted,
+    detailed_overview: updatePayload.detailed_overview,
+    key_features: updatePayload.key_features,
+    key_features_descriptions: updatePayload.key_features_descriptions,
+  };
 }
 
 /**

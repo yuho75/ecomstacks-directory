@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { approveItem, rejectItem, approveReview, rejectReview, deleteReview } from '@/app/actions';
+import { approveItem, rejectItem, approveReview, rejectReview, deleteReview, enrichItemWithAI } from '@/app/actions';
 import { getOptimizedCloudinaryUrl, formatDate } from '@/lib/utils';
 import AdminEditModal from '@/components/AdminEditModal';
 import AdminInsightsHub, { AdminInsightsData, HealthCheckResult } from '@/components/AdminInsightsHub';
@@ -93,6 +93,7 @@ export default function AdminPanel({
     'pending' | 'approved' | 'rejected' | 'subscribers' | 'pending_reviews' | 'live_reviews'
   >('pending');
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [enrichingId, setEnrichingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
@@ -133,14 +134,14 @@ export default function AdminPanel({
       if (result?.aiEnriched) {
         setSuccess(
           result.reviewsInserted > 0
-            ? `Approved! AI overview, In-Depth Review & ${result.reviewsInserted} reviews auto-generated!`
-            : 'Approved! AI overview & In-Depth Review auto-generated!'
+            ? `승인 완료! AI 상세 설명·심층 리뷰 및 초기 리뷰 ${result.reviewsInserted}건이 자동 생성되었습니다.`
+            : '승인 완료! AI 상세 설명 및 심층 리뷰가 자동 생성되었습니다.'
         );
       } else {
         setSuccess(
           activeTab === 'rejected'
-            ? 'Item successfully restored and published!'
-            : 'Item successfully approved and published!'
+            ? '복원 및 게시 완료! (AI 상세가 비어 있으면 Live Directory 탭에서 "AI 작성" 버튼을 눌러주세요.)'
+            : '승인 완료! (AI 자동 작성이 일시 지연된 경우 Live Directory 탭에서 "AI 작성" 버튼으로 바로 생성할 수 있습니다.)'
         );
       }
 
@@ -151,7 +152,13 @@ export default function AdminPanel({
         setPendingItems((prev) => prev.filter((item) => item.id !== id));
         setRejectedItems((prev) => prev.filter((item) => item.id !== id));
         if (itemToApprove) {
-          const approvedCopy = { ...itemToApprove, status: 'approved' };
+          const approvedCopy = {
+            ...itemToApprove,
+            status: 'approved',
+            ...(result?.aiEnriched && !itemToApprove.detailed_overview
+              ? { detailed_overview: '{"overview":"generated"}' }
+              : {}),
+          };
           setApprovedItems((prev) => [approvedCopy, ...prev]);
         }
         setSuccess(null);
@@ -161,6 +168,59 @@ export default function AdminPanel({
       setError(err.message || 'Failed to approve item.');
     } finally {
       setProcessingId(null);
+    }
+  };
+
+  const handleEnrichWithAI = async (id: string) => {
+    setEnrichingId(id);
+    setError(null);
+    setSuccess(null);
+    try {
+      const result: any = await enrichItemWithAI(id, secretKey);
+      if (result?.success && result?.aiEnriched) {
+        setApprovedItems((prev) =>
+          prev.map((it) =>
+            it.id === id
+              ? {
+                  ...it,
+                  detailed_overview: result.detailed_overview || it.detailed_overview,
+                  key_features: result.key_features || it.key_features,
+                  key_features_descriptions:
+                    result.key_features_descriptions || it.key_features_descriptions,
+                  rating_count:
+                    result.reviewsInserted > 0
+                      ? (it.rating_count || 0) + result.reviewsInserted
+                      : it.rating_count,
+                }
+              : it
+          )
+        );
+        if (result.reviewsInserted > 0) {
+          const placeholderRevs: Review[] = Array.from({ length: result.reviewsInserted }).map((_, idx) => ({
+            id: `temp-${id}-${idx}`,
+            item_id: id,
+            author: 'AI Generated',
+            rating: 5,
+            content: '',
+            status: 'approved',
+            created_at: new Date().toISOString(),
+          }));
+          setLiveReviewsState((prev) => [...placeholderRevs, ...prev]);
+        }
+        setSuccess(
+          result.reviewsInserted > 0
+            ? `AI 상세 설명·심층 리뷰·초기 리뷰 ${result.reviewsInserted}건 작성 완료!`
+            : 'AI 상세 설명 및 심층 리뷰 작성 완료!'
+        );
+        setTimeout(() => setSuccess(null), 4000);
+      } else {
+        setError(result?.error || 'AI 작성에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+      }
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || 'AI 작성 중 오류가 발생했습니다.');
+    } finally {
+      setEnrichingId(null);
     }
   };
 
@@ -1234,18 +1294,37 @@ export default function AdminPanel({
                           {/* 5. AI / Reviews */}
                           <td className="py-2.5 px-2 whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
-                              <span
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] text-[10.5px] font-bold border ${
-                                  aiReady
-                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                                    : 'bg-amber-500/15 text-amber-200 border-amber-500/35'
-                                }`}
-                              >
-                                <span className="material-symbols-outlined text-[11px]">
-                                  {aiReady ? 'check_circle' : 'pending'}
+                              {activeTab === 'approved' && (!aiReady || revCount === 0) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleEnrichWithAI(item.id)}
+                                  disabled={enrichingId === item.id || processingId === item.id}
+                                  title="클릭하여 Gemini AI 상세·심층리뷰·초기리뷰 즉시 생성"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[10.5px] font-bold border bg-amber-500/20 hover:bg-amber-500/35 text-amber-100 border-amber-400/50 disabled:opacity-60 transition-colors cursor-pointer"
+                                >
+                                  <span
+                                    className={`material-symbols-outlined text-[11px] ${
+                                      enrichingId === item.id ? 'animate-spin' : ''
+                                    }`}
+                                  >
+                                    {enrichingId === item.id ? 'progress_activity' : 'auto_awesome'}
+                                  </span>
+                                  {enrichingId === item.id ? '작성중...' : 'AI 작성'}
+                                </button>
+                              ) : (
+                                <span
+                                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] text-[10.5px] font-bold border ${
+                                    aiReady
+                                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                                      : 'bg-amber-500/15 text-amber-200 border-amber-500/35'
+                                  }`}
+                                >
+                                  <span className="material-symbols-outlined text-[11px]">
+                                    {aiReady ? 'check_circle' : 'pending'}
+                                  </span>
+                                  {aiReady ? 'AI' : '대기'}
                                 </span>
-                                {aiReady ? 'AI' : '대기'}
-                              </span>
+                              )}
                               <span
                                 className={`inline-flex items-center gap-0.5 text-[11.5px] font-bold tabular-nums ${
                                   revCount > 0 ? 'text-[#ff7a45]' : 'text-zinc-400'
