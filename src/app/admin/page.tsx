@@ -400,18 +400,81 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       let todayHumanViews = 0;
       const todayHumanSessions = new Set<string>();
       let botViews30d = 0;
+      let botViews7d = 0;
+      let todayBotViews = 0;
       let googlebotViews30d = 0;
       let todayGooglebotViews = 0;
+      let newSeoPageBotViews30d = 0;
+      const newSeoPagesCrawledSet = new Set<string>();
+      let searchEngineHumanVisits30d = 0;
+      const botCountsMap: Record<string, number> = {};
+      const recentBotCrawlsRaw: { timeKst: string; bot: string; path: string; isNewSeo: boolean }[] = [];
       const refCounts: Record<string, { count: number; isExternal: boolean }> = {};
+
+      const last7KeysInsights = new Set<string>();
+      for (let i = 0; i < 7; i++) {
+        last7KeysInsights.add(toKstKeyInsights(new Date(Date.now() - i * 86400000)));
+      }
+
+      const classifyBotName = (ua: string) => {
+        if (!ua) return 'Unknown Bot';
+        if (/storebot-google/i.test(ua)) return 'Storebot-Google';
+        if (/google-inspectiontool/i.test(ua)) return 'Google Inspection';
+        if (/googleother/i.test(ua)) return 'GoogleOther';
+        if (/googlebot/i.test(ua)) return 'Googlebot';
+        if (/bingbot|bingpreview/i.test(ua)) return 'Bingbot';
+        if (/baiduspider/i.test(ua)) return 'Baiduspider';
+        if (/ahrefs/i.test(ua)) return 'AhrefsBot';
+        if (/semrush/i.test(ua)) return 'SemrushBot';
+        if (/gptbot|oai-searchbot|chatgpt/i.test(ua)) return 'OpenAI Bot';
+        if (/claudebot|anthropic/i.test(ua)) return 'ClaudeBot';
+        if (/perplexity/i.test(ua)) return 'PerplexityBot';
+        if (/facebookexternalhit/i.test(ua)) return 'Meta Bot';
+        if (/headlesschrome/i.test(ua)) return 'Headless Chrome';
+        if (/dataprovider/i.test(ua)) return 'Dataprovider';
+        if (/huawei|petalbot/i.test(ua)) return 'PetalBot';
+        return 'Other Crawler';
+      };
+
+      const formatKstShort = (iso: string) => {
+        const k = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);
+        const mm = String(k.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(k.getUTCDate()).padStart(2, '0');
+        const hh = String(k.getUTCHours()).padStart(2, '0');
+        const mi = String(k.getUTCMinutes()).padStart(2, '0');
+        return `${mm}/${dd} ${hh}:${mi}`;
+      };
 
       for (const v of rawRecentViews) {
         const ua = (v.user_agent || '').trim();
-        const isToday = toKstKeyInsights(new Date(v.created_at)) === todayKstKeyInsights;
+        const kstDayKey = toKstKeyInsights(new Date(v.created_at));
+        const isToday = kstDayKey === todayKstKeyInsights;
+        const isLast7d = last7KeysInsights.has(kstDayKey);
         const isBot = !ua || botRegex.test(ua);
 
         if (isBot) {
           botViews30d++;
-          if (/googlebot|googleother/i.test(ua)) {
+          if (isLast7d) botViews7d++;
+          if (isToday) todayBotViews++;
+
+          const botName = classifyBotName(ua);
+          botCountsMap[botName] = (botCountsMap[botName] || 0) + 1;
+
+          const p = String(v.pathname || '/');
+          const isNewSeo = p.startsWith('/best') || p.startsWith('/tools');
+          if (isNewSeo) {
+            newSeoPageBotViews30d++;
+            newSeoPagesCrawledSet.add(p);
+          }
+
+          recentBotCrawlsRaw.push({
+            timeKst: formatKstShort(v.created_at),
+            bot: botName,
+            path: p,
+            isNewSeo,
+          });
+
+          if (/googlebot|googleother|storebot-google|google-inspectiontool/i.test(ua)) {
             googlebotViews30d++;
             if (isToday) todayGooglebotViews++;
           }
@@ -433,6 +496,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               if (host && !host.includes('ecomstacksdirectory.com') && !host.includes('localhost')) {
                 sourceLabel = host;
                 isExternal = true;
+                if (/(^|\.)(google|bing|duckduckgo|yahoo|naver|daum|perplexity|chatgpt)\./i.test(host)) {
+                  searchEngineHumanVisits30d++;
+                }
               } else {
                 sourceLabel = 'Internal Navigation';
                 isExternal = false;
@@ -447,6 +513,22 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           }
         }
       }
+
+      const seoCrawlStats = {
+        botViews30d,
+        botViews7d,
+        todayBotViews,
+        googleFamilyViews30d: googlebotViews30d,
+        newSeoPageBotViews30d,
+        newSeoPagesCrawled: newSeoPagesCrawledSet.size,
+        newSeoPagesTotal: 12,
+        searchEngineHumanVisits30d,
+        botBreakdown: Object.entries(botCountsMap)
+          .map(([bot, count]) => ({ bot, count }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 8),
+        recentBotCrawls: recentBotCrawlsRaw.slice(-15).reverse(),
+      };
 
       const topReferrers = Object.entries(refCounts)
         .map(([source, info]) => ({ source, count: info.count, isExternal: info.isExternal }))
@@ -792,6 +874,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         last7dWebsiteClicks,
         bouncedEmails,
         resendHealth,
+        seoCrawlStats,
       };
     } catch (err) {
       console.error('Failed to establish database fetch for admin workspace:', err);

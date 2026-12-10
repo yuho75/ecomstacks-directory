@@ -82,6 +82,18 @@ export interface AdminInsightsData {
     status: 'ok' | 'missing_key' | 'error';
     message?: string;
   };
+  seoCrawlStats?: {
+    botViews30d: number;
+    botViews7d: number;
+    todayBotViews: number;
+    googleFamilyViews30d: number;
+    newSeoPageBotViews30d: number;
+    newSeoPagesCrawled: number;
+    newSeoPagesTotal: number;
+    searchEngineHumanVisits30d: number;
+    botBreakdown: { bot: string; count: number }[];
+    recentBotCrawls: { timeKst: string; bot: string; path: string; isNewSeo: boolean }[];
+  };
 }
 
 export interface AdminAnalyticsSummary {
@@ -265,7 +277,7 @@ export default function AdminInsightsHub({
   const [chartMode, setChartMode] = useState<'traffic' | 'submissions' | 'revenue'>('traffic');
   const [includeBots, setIncludeBots] = useState(false);
   const [trafficRange, setTrafficRange] = useState<7 | 30 | 90 | 180 | 365 | 'all'>(7);
-  const [activeRankTab, setActiveRankTab] = useState<'tools' | 'referrers' | 'agents' | 'health'>('tools');
+  const [activeRankTab, setActiveRankTab] = useState<'tools' | 'referrers' | 'seo' | 'agents' | 'health'>('tools');
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
@@ -287,6 +299,7 @@ export default function AdminInsightsHub({
     last7dWebsiteClicks = 0,
     bouncedEmails,
     resendHealth,
+    seoCrawlStats,
   } = insights;
 
   const isResendError = Boolean(resendHealth && resendHealth.status !== 'ok');
@@ -1094,12 +1107,14 @@ export default function AdminInsightsHub({
             <h3 className="text-[14px] font-bold text-white">
               {activeRankTab === 'tools' && '인기 툴 TOP 10 (조회수 · 외부 클릭)'}
               {activeRankTab === 'referrers' && '유입 경로 순위 (최근 30일 순수 사람)'}
+              {activeRankTab === 'seo' && '검색 봇 수집 & SEO 색인 신호 (최근 30일)'}
               {activeRankTab === 'agents' && '방문자 기기 / 브라우저'}
               {activeRankTab === 'health' && '사이트 점검 · 배지 · 메일 반송'}
             </h3>
             <p className="text-[12.5px] text-zinc-300 mt-1">
               {activeRankTab === 'tools' && '업셀링 타깃 후보 · 상세 조회 대비 툴 공식 홈페이지 외부 클릭 비율'}
               {activeRankTab === 'referrers' && '최근 30일 순수 사람 기준 외부 유입 도메인 순위'}
+              {activeRankTab === 'seo' && '구글·검색엔진 봇의 신규 SEO 페이지(/best · /tools) 수집 현황 및 검색 유입'}
               {activeRankTab === 'agents' && '최근 30일 접속 브라우저 및 크롤러 분포'}
               {activeRankTab === 'health' && '죽은 링크 감지, 공식 배지 설치 툴, Resend 반송 이메일'}
             </p>
@@ -1109,6 +1124,11 @@ export default function AdminInsightsHub({
             {([
               { id: 'tools', label: '인기 툴 TOP 10' },
               { id: 'referrers', label: '유입 경로' },
+              {
+                id: 'seo',
+                label: 'SEO 수집',
+                seoBadge: seoCrawlStats?.newSeoPageBotViews30d || 0,
+              },
               { id: 'agents', label: '기기/브라우저' },
               {
                 id: 'health',
@@ -1127,6 +1147,17 @@ export default function AdminInsightsHub({
                 }`}
               >
                 <span>{t.label}</span>
+                {'seoBadge' in t && t.seoBadge > 0 && (
+                  <span
+                    className={`text-[10.5px] px-1.5 py-0.2 rounded-[2px] font-bold tabular-nums ${
+                      activeRankTab === t.id
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    }`}
+                  >
+                    {t.seoBadge}
+                  </span>
+                )}
                 {'badge' in t && t.badge > 0 && (
                   <span
                     className={`text-[10.5px] px-1.5 py-0.2 rounded-[2px] font-bold tabular-nums ${
@@ -1242,6 +1273,167 @@ export default function AdminInsightsHub({
               })}
             </div>
           )
+        )}
+
+        {/* Sub-tab 2b: SEO Crawl & Indexing Signals */}
+        {activeRankTab === 'seo' && (
+          <div className="space-y-4">
+            {/* 3 Summary Metric Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="bg-[#151519] border border-white/[0.12] rounded-[3px] p-4">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[12px] font-semibold text-zinc-300">검색·AI 봇 수집 (30일)</span>
+                  <span className="text-[11px] font-bold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 rounded-[2px] tabular-nums">
+                    구글 계열 {seoCrawlStats?.googleFamilyViews30d || 0}회
+                  </span>
+                </div>
+                <div className="text-2xl font-extrabold text-white tabular-nums">
+                  {(seoCrawlStats?.botViews30d || 0).toLocaleString()}
+                  <span className="text-sm font-medium text-zinc-400 ml-1">회</span>
+                </div>
+                <p className="text-[12px] text-zinc-300 mt-1 tabular-nums">
+                  최근 7일 <strong className="text-white">{seoCrawlStats?.botViews7d || 0}회</strong>
+                  <span className="text-zinc-500 mx-1.5">·</span>
+                  오늘 <strong className="text-emerald-400">+{seoCrawlStats?.todayBotViews || 0}회</strong>
+                </p>
+              </div>
+
+              <div className="bg-[#151519] border border-white/[0.12] rounded-[3px] p-4">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[12px] font-semibold text-zinc-300">신규 SEO 페이지 (/best·/tools)</span>
+                  <span className="text-[11px] font-bold text-[#ff8b5e] bg-[#e85d2a]/15 border border-[#e85d2a]/35 px-2 py-0.5 rounded-[2px] tabular-nums">
+                    {seoCrawlStats?.newSeoPagesCrawled || 0} / {seoCrawlStats?.newSeoPagesTotal || 12}개 수집
+                  </span>
+                </div>
+                <div className="text-2xl font-extrabold text-white tabular-nums">
+                  {(seoCrawlStats?.newSeoPageBotViews30d || 0).toLocaleString()}
+                  <span className="text-sm font-medium text-zinc-400 ml-1">회</span>
+                </div>
+                <p className="text-[12px] mt-1">
+                  {(seoCrawlStats?.newSeoPageBotViews30d || 0) > 0 ? (
+                    <span className="text-emerald-300 font-medium">
+                      신규 비교 가이드·계산기가 정상 수집 중입니다.
+                    </span>
+                  ) : (
+                    <span className="text-zinc-400">
+                      아직 검색 봇의 신규 페이지 수집 대기 중입니다.
+                    </span>
+                  )}
+                </p>
+              </div>
+
+              <div className="bg-[#151519] border border-white/[0.12] rounded-[3px] p-4 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[12px] font-semibold text-zinc-300">검색엔진 사람 유입 (30일)</span>
+                    <a
+                      href="https://search.google.com/search-console"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-bold text-zinc-200 hover:text-white underline underline-offset-2"
+                    >
+                      Search Console
+                      <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                    </a>
+                  </div>
+                  <div className="text-2xl font-extrabold text-white tabular-nums">
+                    {(seoCrawlStats?.searchEngineHumanVisits30d || 0).toLocaleString()}
+                    <span className="text-sm font-medium text-zinc-400 ml-1">회</span>
+                  </div>
+                </div>
+                <p className="text-[11.5px] text-zinc-400 mt-1">
+                  구글·빙·AI 검색 링크를 타고 실제 사람이 들어온 횟수
+                </p>
+              </div>
+            </div>
+
+            {/* 2-Column Detail: Recent Crawl Log & Bot Breakdown */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-7 bg-[#151519] border border-white/[0.12] rounded-[3px] p-4">
+                <h4 className="text-[13px] font-bold text-white mb-3 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-[#ff8b5e]">travel_explore</span>
+                  최근 검색 봇 수집 기록 (최신 15건 · 한국시간)
+                </h4>
+                {!seoCrawlStats || seoCrawlStats.recentBotCrawls.length === 0 ? (
+                  <p className="text-[12.5px] text-zinc-400 py-4">최근 30일간 감지된 봇 수집 기록이 없습니다.</p>
+                ) : (
+                  <ul className="space-y-1.5 max-h-[250px] overflow-y-auto text-[12px]">
+                    {seoCrawlStats.recentBotCrawls.map((row, idx) => (
+                      <li
+                        key={idx}
+                        className="px-2.5 py-1.5 rounded-[2px] bg-white/[0.04] border border-white/[0.08] flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-[11px] text-zinc-400 shrink-0 tabular-nums">
+                            {row.timeKst}
+                          </span>
+                          <span
+                            className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-[2px] shrink-0 ${
+                              /google/i.test(row.bot)
+                                ? 'bg-sky-500/20 text-sky-200 border border-sky-500/35'
+                                : 'bg-white/[0.08] text-zinc-200 border border-white/[0.12]'
+                            }`}
+                          >
+                            {row.bot}
+                          </span>
+                          {row.isNewSeo && (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#e85d2a]/25 text-[#ff9c73] border border-[#e85d2a]/40 shrink-0">
+                              신규 SEO
+                            </span>
+                          )}
+                          <span className="text-zinc-200 truncate" title={row.path}>
+                            {row.path}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="lg:col-span-5 bg-[#151519] border border-white/[0.12] rounded-[3px] p-4 flex flex-col justify-between">
+                <div>
+                  <h4 className="text-[13px] font-bold text-white mb-3 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[16px] text-sky-400">smart_toy</span>
+                    검색엔진·봇별 수집 횟수 (30일)
+                  </h4>
+                  {!seoCrawlStats || seoCrawlStats.botBreakdown.length === 0 ? (
+                    <p className="text-[12.5px] text-zinc-400 py-4">수집 데이터가 없습니다.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {seoCrawlStats.botBreakdown.map((b, idx) => {
+                        const maxBot = Math.max(seoCrawlStats.botBreakdown[0]?.count || 1, 1);
+                        const w = Math.max(6, Math.round((b.count / maxBot) * 100));
+                        return (
+                          <div key={b.bot} className="grid grid-cols-12 items-center gap-2 text-[12px]">
+                            <span className="col-span-5 text-zinc-200 font-medium truncate" title={b.bot}>
+                              {b.bot}
+                            </span>
+                            <div className="col-span-5 h-3 bg-white/[0.06] overflow-hidden">
+                              <div
+                                className="h-full"
+                                style={{
+                                  width: `${w}%`,
+                                  backgroundColor: /google/i.test(b.bot) ? '#38bdf8' : rankBarShades[Math.min(idx + 1, 9)],
+                                }}
+                              />
+                            </div>
+                            <span className="col-span-2 text-right font-bold text-zinc-100 tabular-nums">
+                              {b.count}회
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-[11.5px] text-zinc-400 mt-4 pt-3 border-t border-white/[0.08] leading-relaxed">
+                  ※ JS 렌더링까지 실행한 검색 봇만 집계되며, 일반 HTML 수집은 이보다 훨씬 많습니다. 정확한 색인 수는 Google Search Console에서 확인하세요.
+                </p>
+              </div>
+            </div>
+          </div>
         )}
 
         {/* Sub-tab 3: User-Agents Horizontal Bars */}
