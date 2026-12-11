@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     const authData = await authRes.json();
     const accessToken = authData.access_token;
 
-    // 3. For Featured ($19/mo) and Premium Annual ($149/yr), both are auto-renewing PayPal Subscriptions.
+    // 3. For Featured ($9/mo) and Premium Annual ($79/yr), both are auto-renewing PayPal Subscriptions.
     // Return item ID immediately so client can launch subscription approval with the matching Plan ID.
     if (tier === 'featured' || tier === 'premium') {
       return NextResponse.json({

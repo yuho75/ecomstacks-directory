@@ -114,20 +114,20 @@ export default async function PricingPage() {
             </Link>
           </div>
 
-          {/* ── Featured ($19 / month, auto-renewing) ── */}
+          {/* ── Featured ($9 / month, auto-renewing) ── */}
           <div className="bg-primary/5 border-2 border-primary rounded-3xl p-8 flex flex-col relative transform md:-translate-y-4 shadow-xl">
             <div className="absolute -top-4 inset-x-0 flex justify-center">
               <span className="bg-primary text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-sm">
-                Most Popular · Early Bird Rate
+                Most Popular · Founder Rate
               </span>
             </div>
             <h3 className="text-xl font-bold text-primary mb-2">Featured</h3>
             <p className="text-on-surface-variant text-sm mb-6 h-10">
-              Dominate homepage, category pages, and competitor traffic.
+              Dominate homepage, buying guides, and competitor traffic.
             </p>
             <div className="mb-6 flex items-baseline gap-2">
-              <span className="text-4xl font-extrabold text-on-surface">$19</span>
-              <span className="text-on-surface-variant line-through text-base">$49</span>
+              <span className="text-4xl font-extrabold text-on-surface">$9</span>
+              <span className="text-on-surface-variant line-through text-base">$29</span>
               <span className="text-on-surface-variant text-sm font-medium">/ month</span>
             </div>
             <ul className="space-y-3.5 mb-8 flex-1">
@@ -137,7 +137,7 @@ export default async function PricingPage() {
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-bold">#1 Priority on ALL Competitor Sidebars &amp; Alternatives Pages</span>
+                <span className="text-sm text-on-surface font-bold">#1 Priority on Curated Buying Guides, Sidebars &amp; Alternatives</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
@@ -157,26 +157,26 @@ export default async function PricingPage() {
               href="/?submit=true&tier=featured"
               className="w-full py-3 rounded-xl bg-primary text-white font-bold text-center transition-colors hover:brightness-110 active:scale-95 shadow-md"
             >
-              Get Featured — $19/mo
+              Get Featured — $9/mo
             </Link>
           </div>
 
-          {/* ── Premium Annual ($149 / year, auto-renewing) ── */}
+          {/* ── Premium Annual ($79 / year, auto-renewing) ── */}
           <div className="bg-surface-container-lowest border-2 border-amber-500/40 rounded-3xl p-8 flex flex-col hover:border-amber-500 transition-colors relative shadow-sm">
             <div className="absolute -top-3 left-8 bg-amber-500 text-amber-950 text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">
-              Best Value · Save 35%
+              Best Value · Save 27%
             </div>
             <h3 className="text-xl font-bold text-on-surface mb-2">Premium Annual</h3>
             <p className="text-on-surface-variant text-sm mb-6 h-10">
               Highest-priority Gold Sponsor status for a full year.
             </p>
             <div className="mb-2 flex items-baseline gap-2">
-              <span className="text-4xl font-extrabold text-on-surface">$149</span>
-              <span className="text-on-surface-variant line-through text-base">$228</span>
+              <span className="text-4xl font-extrabold text-on-surface">$79</span>
+              <span className="text-on-surface-variant line-through text-base">$108</span>
               <span className="text-on-surface-variant text-sm font-medium">/ year</span>
             </div>
             <p className="text-xs font-semibold text-amber-700 mb-5">
-              Only $12.42/mo billed yearly · Save $79/year
+              Only $6.58/mo billed yearly · Save $29/year
             </p>
             <ul className="space-y-3.5 mb-8 flex-1">
               <li className="flex items-start gap-3">
@@ -185,7 +185,7 @@ export default async function PricingPage() {
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
-                <span className="text-sm text-on-surface font-semibold">#1 Premium Pick Across Competitor Sidebars &amp; Alternatives</span>
+                <span className="text-sm text-on-surface font-semibold">#1 Gold Row Across Buying Guides, Sidebars &amp; Alternatives</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-500 text-[20px]">check_circle</span>
@@ -201,7 +201,7 @@ export default async function PricingPage() {
               href="/?submit=true&tier=premium"
               className="w-full py-3 rounded-xl bg-on-surface text-surface font-bold text-center transition-colors hover:brightness-90 active:scale-95 shadow-md"
             >
-              Go Premium Annual — $149/yr
+              Go Premium Annual — $79/yr
             </Link>
           </div>
 
@@ -221,8 +221,8 @@ export default async function PricingPage() {
                 <tr className="border-b border-outline-variant text-xs uppercase tracking-wider text-on-surface-variant">
                   <th className="py-3 pr-4 font-bold">Feature / Exposure</th>
                   <th className="py-3 px-4 font-bold text-center">Standard ($9.99)</th>
-                  <th className="py-3 px-4 font-bold text-center text-primary">Featured ($19/mo)</th>
-                  <th className="py-3 pl-4 font-bold text-center text-amber-700">Premium ($149/yr)</th>
+                  <th className="py-3 px-4 font-bold text-center text-primary">Featured ($9/mo)</th>
+                  <th className="py-3 pl-4 font-bold text-center text-amber-700">Premium ($79/yr)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/40 text-xs sm:text-sm">
@@ -245,7 +245,7 @@ export default async function PricingPage() {
                   <td className="py-3 pl-4 text-center text-amber-700 font-bold">✓ #1 Premium Pick</td>
                 </tr>
                 <tr className="bg-surface-container-low/40">
-                  <td className="py-3 pr-4 font-semibold text-on-surface">#1 Spot on Competitor Alternatives Guides</td>
+                  <td className="py-3 pr-4 font-semibold text-on-surface">#1 Spot on Curated /best Buying Guides &amp; Alternatives</td>
                   <td className="py-3 px-4 text-center text-neutral-400">—</td>
                   <td className="py-3 px-4 text-center text-primary font-bold">✓ Top of Table</td>
                   <td className="py-3 pl-4 text-center text-amber-700 font-bold">✓ #1 Gold Row</td>
@@ -271,11 +271,11 @@ export default async function PricingPage() {
         <div className="mt-12 max-w-2xl text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
           {earlyBird.isEarlyBirdActive ? (
             <p className="text-on-surface-variant text-sm">
-              ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for the first 100 tools (currently <strong>{earlyBird.totalApproved}/100 claimed</strong>, only <strong>{earlyBird.remaining} spots left</strong>). Once 100 approved tools are reached, Standard automatically transitions to $9.99 one-time. Featured ($19/mo) &amp; Premium Annual ($149/yr) renew automatically and can be canceled anytime.
+              ⚡ <strong>Early Bird Phase:</strong> Standard listings are completely free for the first 100 tools (currently <strong>{earlyBird.totalApproved}/100 claimed</strong>, only <strong>{earlyBird.remaining} spots left</strong>). Once 100 approved tools are reached, Standard automatically transitions to $9.99 one-time. Featured ($9/mo) &amp; Premium Annual ($79/yr) renew automatically and can be canceled anytime.
             </p>
           ) : (
             <p className="text-on-surface-variant text-sm">
-              ⚡ <strong>Transparent Billing:</strong> Standard listings are $9.99 one-time forever. Featured ($19/mo) &amp; Premium Annual ($149/yr) renew automatically via PayPal and can be canceled anytime — your permanent Standard listing always remains live.
+              ⚡ <strong>Transparent Billing:</strong> Standard listings are $9.99 one-time forever. Featured ($9/mo) &amp; Premium Annual ($79/yr) renew automatically via PayPal and can be canceled anytime — your permanent Standard listing always remains live.
             </p>
           )}
         </div>

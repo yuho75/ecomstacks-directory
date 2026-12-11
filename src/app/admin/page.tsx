@@ -565,7 +565,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         (i) => (!i.tier || i.tier === 'standard') && isRealPayPalOrderId(i.paypal_order_id)
       );
       const paidStandardCount = paidStandardItems.length;
-      const mrr = activeFeaturedSubs * 19 + activePremiumSubs * (149 / 12);
+      const mrr = activeFeaturedSubs * 9 + activePremiumSubs * (79 / 12);
       const arr = mrr * 12;
       const oneTimeRevenue = paidStandardCount * 9.99;
 
@@ -596,7 +596,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         for (const it of [...approvedItems, ...pendingItems]) {
           const subId = String(it.paypal_subscription_id || '').trim();
           if (subId && !subId.startsWith('mock_')) {
-            const subAmt = it.tier === 'premium' ? 149 : 19;
+            const subAmt = it.tier === 'premium' ? 79 : 9;
             paymentRecords.push({
               amount: subAmt,
               paid_at: it.created_at,

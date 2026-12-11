@@ -115,7 +115,7 @@ export async function POST(request: Request) {
       const { recordPayment } = await import('@/lib/payments');
       await recordPayment({
         itemId,
-        amount: verifiedTier === 'premium' ? 149 : 19,
+        amount: verifiedTier === 'premium' ? 79 : 9,
         tier: verifiedTier,
         paymentType: 'subscription_initial',
         paypalRef: `sub_initial_${subscriptionId}`,

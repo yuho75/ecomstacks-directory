@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       const paidAmount = parseFloat(resource?.amount?.total || resource?.amount?.value || '0');
       const tierForCharge: 'featured' | 'premium' =
         item.tier === 'premium' || paidAmount >= 100 ? 'premium' : 'featured';
-      const resolvedAmount = paidAmount > 0 ? paidAmount : tierForCharge === 'premium' ? 149 : 19;
+      const resolvedAmount = paidAmount > 0 ? paidAmount : tierForCharge === 'premium' ? 79 : 9;
       try {
         const { recordPayment } = await import('@/lib/payments');
         await recordPayment({

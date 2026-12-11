@@ -18,8 +18,8 @@ interface SubmissionModalProps {
 
 const TIER_PRICES: Record<Tier, string> = {
   standard: '9.99',
-  featured: '19',
-  premium: '149',
+  featured: '9',
+  premium: '79',
 };
 
 const TIER_LABELS: Record<Tier, string> = {
@@ -30,8 +30,8 @@ const TIER_LABELS: Record<Tier, string> = {
 
 const TIER_DESCRIPTIONS: Record<Tier, string> = {
   standard: 'Permanent directory listing + Do-Follow backlink.',
-  featured: 'Pinned 2× wide card at top of homepage & category.',
-  premium: 'Gold Diamond 2× card + all Featured benefits (Save 35%).',
+  featured: 'Pinned 2× wide card at top of homepage & buying guides.',
+  premium: 'Gold Diamond 2× card + all Featured benefits (Save 27%).',
 };
 
 export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTier }: SubmissionModalProps) {
@@ -448,7 +448,7 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                     </div>
                   </div>
 
-                  {/* ── Featured ($19 / mo) ── */}
+                  {/* ── Featured ($9 / mo) ── */}
                   <div
                     id="plan-featured"
                     onClick={() => setTier('featured')}
@@ -479,13 +479,13 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                     <div className="text-right">
                       <div className="flex items-center gap-xs justify-end">
                         <span className="font-label-lg text-primary text-[16px]">${TIER_PRICES.featured}</span>
-                        <span className="text-[11px] text-on-surface-variant line-through">$49</span>
+                        <span className="text-[11px] text-on-surface-variant line-through">$29</span>
                       </div>
                       <p className="text-[10px] text-on-surface-variant font-medium">/ month</p>
                     </div>
                   </div>
 
-                  {/* ── Premium Annual ($149 / year) ── */}
+                  {/* ── Premium Annual ($79 / year) ── */}
                   <div
                     id="plan-premium"
                     onClick={() => setTier('premium')}
@@ -507,7 +507,7 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                         <div className="flex items-center gap-xs">
                           <p className="font-label-md text-on-surface text-[15px]">{TIER_LABELS.premium}</p>
                           <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
-                            Save 35%
+                            Save 27%
                           </span>
                         </div>
                         <p className="font-body-sm text-on-surface-variant">{TIER_DESCRIPTIONS.premium}</p>
@@ -516,7 +516,7 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                     <div className="text-right">
                       <div className="flex items-center gap-xs justify-end">
                         <span className="font-label-lg text-primary text-[16px]">${TIER_PRICES.premium}</span>
-                        <span className="text-[11px] text-on-surface-variant line-through">$228</span>
+                        <span className="text-[11px] text-on-surface-variant line-through">$108</span>
                       </div>
                       <p className="text-[10px] text-on-surface-variant font-medium">/ year</p>
                     </div>
@@ -546,7 +546,7 @@ export default function SubmissionModal({ isOpen, onClose, onSuccess, defaultTie
                       via PayPal.
                     </p>
                     {tier === 'featured' || tier === 'premium' ? (
-                      /* ── SUBSCRIPTION BUTTON (Featured $19/mo or Premium $149/yr) ── */
+                      /* ── SUBSCRIPTION BUTTON (Featured $9/mo or Premium $79/yr) ── */
                       <PayPalScriptProvider
                         key={`paypal-subscription-${tier}`}
                         options={{
